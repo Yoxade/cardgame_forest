@@ -1,0 +1,276 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #2e4a35;
+    color: white;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    max-width: 400px;
+    margin: 50px auto;
+    background: #1e3323;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    text-align: center;
+}
+
+.title {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.section-label {
+    font-size: 14px;
+    color: #aaa;
+    margin-bottom: 8px;
+}
+
+input {
+    width: 90%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    border: 1px solid #555;
+    background: #111;
+    color: white;
+}
+
+.btn {
+    width: 95%;
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-create { background-color: #4CAF50; color: white; }
+.btn-join { background-color: #2196F3; color: white; }
+.btn:disabled { background-color: #555; cursor: not-allowed; }
+.divider { height: 1px; background: #444; margin: 20px 0; }
+
+.room-code-display { font-size: 32px; letter-spacing: 5px; font-weight: bold; color: #ffeb3b; }
+.player-list { list-style: none; padding: 0; margin: 10px 0; text-align: left; }
+.player-list li { background: #335533; margin-bottom: 5px; padding: 8px; border-radius: 4px; }
+
+.action-bar {
+    background: #111;
+    padding: 15px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid #4CAF50;
+}
+
+.action-btn {
+    padding: 8px 16px; background: #4CAF50; border: none; border-radius: 4px; color: white; cursor: pointer; margin: 0 10px;
+}
+
+.hand-tray {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: rgba(17, 17, 17, 0.9);
+    padding: 15px;
+    text-align: center;
+    border-top: 2px solid #4CAF50;
+    z-index: 50;
+}
+
+.game-board {
+    padding-bottom: 280px;
+    position: relative;
+    z-index: 1;
+}
+
+.hand-cards { display: flex; justify-content: center; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+.hand-card, .forest-card, .deck-card { width: 140px; border-radius: 6px; cursor: pointer; transition: transform 0.2s; }
+.hand-card:hover { transform: translateY(-10px); }
+
+/* --- Card Selection & Payment Logic --- */
+
+/* Highlight the card being played */
+.hand-card.selected {
+    border: 3px solid #ffaa00;
+    transform: translateY(-15px);
+    box-shadow: 0 4px 12px rgba(255, 170, 0, 0.6);
+}
+
+/* Cards selected as cost payment */
+.hand-card.payment-selected {
+    border: 3px solid #e53935;
+    transform: translateY(-15px);
+    box-shadow: 0 4px 12px rgba(229, 57, 53, 0.6);
+    opacity: 0.7;
+}
+
+/* Candidate cards during payment selection */
+.hand-card.payable {
+    border: 2px dashed rgba(229, 57, 53, 0.5);
+    cursor: pointer;
+}
+.hand-card.payable:hover {
+    border-color: #e53935;
+    box-shadow: 0 2px 8px rgba(229, 57, 53, 0.4);
+}
+
+/* Cancel button in action bar */
+.cancel-btn {
+    background: #e53935 !important;
+    margin-left: 10px;
+}
+
+.tree-container {
+    position: relative;
+    display: inline-block;
+    width: 140px;
+    height: 210px;
+    margin: 100px 65px;
+    vertical-align: middle;
+}
+
+.tree-base {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.dwelling {
+    position: absolute;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+}
+
+/* Shift dwellings by exactly 50% so inner half is hidden by the tree */
+.dwelling-top    { top: -50%;    left: 0; }
+.dwelling-bottom { bottom: -50%; left: 0; }
+.dwelling-left   { left: -50%;   top: 0; }
+.dwelling-right  { right: -50%;  top: 0; }
+
+/* Base style for the clickable slots */
+.dwelling-slot {
+    position: absolute;
+    background-color: rgba(255, 255, 255, 0.4);
+    border: 3px dashed #333;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 3;
+    transition: all 0.2s;
+}
+
+.dwelling-slot:hover {
+    background-color: rgba(255, 170, 0, 0.7);
+    border-color: #ffaa00;
+}
+
+/* Size and positions for clickable placeholder slots */
+.slot-top    { top: -25%;    left: 10%;  width: 80%; height: 25%; }
+.slot-bottom { bottom: -25%; left: 10%;  width: 80%; height: 25%; }
+.slot-left   { left: -25%;   top: 10%;   width: 25%; height: 80%; }
+.slot-right  { right: -25%;  top: 10%;   width: 25%; height: 80%; }
+
+/* --- Discard & Board Layout --- */
+.shared-top { background: rgba(0,0,0,0.3); padding: 15px; margin-bottom: 20px; text-align: center;}
+.shared-top-row { display: flex; justify-content: center; gap: 40px; align-items: center; }
+.winter-counter { font-size: 18px; font-weight: bold; color: #90caf9; align-self: center; white-space: nowrap; }
+.discard-slots { display: flex; gap: 10px; }
+.discard-slot { width: 140px; height: 196px; border: 2px dashed #666; border-radius: 6px; }
+.discard-slot.has-card { border: none; cursor: pointer; }
+.discard-slot.has-card img { width: 100%; height: 100%; border-radius: 6px; }
+.player-section { margin-bottom: 30px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; }
+.player-header { font-size: 18px; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #555; padding-bottom: 5px; }
+.you-tag { color: #4CAF50; margin-left: 10px; font-size: 14px; }
+.player-score { float: right; color: #ffeb3b; }
+
+/* --- Cave count display --- */
+.player-cave { float: right; color: #90caf9; margin-right: 15px; font-size: 14px; }
+
+/* --- Skip button for pending actions --- */
+.skip-btn { background: #ff9800 !important; margin-left: 10px; }
+
+/* --- Action-selectable cards --- */
+.hand-card.action-selectable {
+    border: 2px solid #4CAF50;
+    cursor: pointer;
+}
+.hand-card.action-selectable:hover {
+    border-color: #81C784;
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.6);
+    transform: translateY(-10px);
+}
+.hand-card.dimmed {
+    opacity: 0.3;
+    cursor: default;
+}
+.discard-slot.action-selectable-slot {
+    border-color: #4CAF50 !important;
+    border-style: solid !important;
+}
+.discard-slot.action-selectable-slot:hover {
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.6);
+}
+
+/* --- Stash badge on trees --- */
+.stash-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #ff9800;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+/* --- Select-tree slot for card_above_tree --- */
+.slot-stash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 152, 0, 0.3);
+    border: 3px dashed #ff9800;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 3;
+    transition: all 0.2s;
+}
+.slot-stash:hover {
+    background-color: rgba(255, 152, 0, 0.6);
+    border-color: #ffb74d;
+}
+
+/* --- Game Over Overlay --- */
+#game-over-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8); z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+}
+.game-over-box {
+    background: #1e3323; padding: 40px; border-radius: 12px;
+    text-align: center; max-width: 500px; width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+.game-over-title { font-size: 32px; font-weight: bold; margin-bottom: 15px; }
+.game-over-winner { font-size: 22px; color: #ffeb3b; margin-bottom: 20px; }
+.game-over-scores { text-align: left; margin: 0 auto 25px; max-width: 300px; }
+.game-over-scores .score-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid #335533; font-size: 16px;
+}
+.game-over-scores .score-row.winner { color: #ffeb3b; font-weight: bold; }
+.game-over-buttons { display: flex; gap: 15px; justify-content: center; }
+.game-over-buttons .btn { width: auto; padding: 10px 25px; }
+
+#card-preview { position: fixed; display: none; z-index: 9999; pointer-events: none; border: 2px solid white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+#card-preview img { width: 240px; display: block; border-radius: 6px; }

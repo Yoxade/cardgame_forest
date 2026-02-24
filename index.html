@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forest Shuffle</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div id="join-screen">
+            <div class="title">Forest Shuffle</div>
+
+            <div class="section-label">Your name</div>
+            <input type="text" id="nameInput" placeholder="Enter your name" maxlength="16">
+
+            <div class="divider"></div>
+
+            <div class="section-label">Start a new game</div>
+            <button class="btn btn-create" onclick="createRoom()">Create Room</button>
+
+            <div class="divider"></div>
+
+            <div class="section-label">Join an existing game</div>
+            <input type="text" id="roomInput" placeholder="Enter room code" maxlength="5" oninput="this.value = this.value.toUpperCase()">
+            <button class="btn btn-join" onclick="joinRoom()">Join Room</button>
+        </div>
+
+        <div id="lobby-screen" style="display: none;">
+            <div class="title">Forest Shuffle</div>
+            <div class="section-label">Room Code</div>
+            <div class="room-code-display" id="room-code-display"></div>
+            <div class="room-code-hint">Share this code with other players</div>
+            <div class="divider"></div>
+            <div class="section-label">Players</div>
+            <ul class="player-list" id="player-list"></ul>
+            <div class="waiting" id="waiting-text">Waiting for players</div>
+            <button class="btn btn-create btn-start" id="start-btn" onclick="startGame()" disabled>Need at least 2 players</button>
+        </div>
+
+    </div>
+
+    <div id="game-screen" style="display: none;">
+        <div class="action-bar" id="action-bar">
+            <span class="action-text" id="action-text">Waiting...</span>
+            <button class="action-btn" id="btn-draw-initial" onclick="drawCards()" style="display:none;">Draw Cards</button>
+            <button class="action-btn" id="btn-draw-deck" onclick="drawOne()" style="display:none;">Draw from Deck</button>
+            <span class="action-hint" id="hint-discard" style="display:none;">or click a discard card</span>
+            <button class="action-btn cancel-btn" id="btn-cancel-play" onclick="cancelPlay()" style="display:none;">Cancel</button>
+            <button class="action-btn skip-btn" id="btn-skip-action" onclick="skipPendingAction()" style="display:none;">Skip</button>
+        </div>
+
+        <div class="game-board" id="game-board">
+        </div>
+
+        <div class="hand-tray" id="hand-tray">
+            <span class="hand-label"></span>
+            <div class="hand-cards" id="hand-cards"></div>
+        </div>
+
+        <div id="game-over-overlay" style="display:none;">
+            <div class="game-over-box">
+                <div class="game-over-title">Game Over</div>
+                <div class="game-over-winner" id="game-over-winner"></div>
+                <div class="game-over-scores" id="game-over-scores"></div>
+                <div class="game-over-buttons">
+                    <button class="btn btn-create" id="btn-play-again" onclick="playAgain()">Play Again</button>
+                    <button class="btn btn-join" onclick="returnToLobby()">Return to Lobby</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
