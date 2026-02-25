@@ -163,11 +163,36 @@ input {
     cursor: pointer;
     z-index: 3;
     transition: all 0.2s;
+    overflow: hidden;
 }
 
 .dwelling-slot:hover {
     background-color: rgba(255, 170, 0, 0.7);
     border-color: #ffaa00;
+}
+
+/* Card preview inside placement slots */
+.slot-preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    opacity: 0.8;
+}
+.preview-top    { object-position: center top; }
+.preview-bottom { object-position: center bottom; }
+.preview-left   { object-position: left center; }
+.preview-right  { object-position: right center; }
+
+.dwelling-slot:hover .slot-preview-img {
+    opacity: 1;
+}
+
+/* Pending dwelling placement (during payment selection) */
+.dwelling-pending {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: brightness(1.4);
 }
 
 /* Size and positions for clickable placeholder slots */
@@ -274,3 +299,40 @@ input {
 
 #card-preview { position: fixed; display: none; z-index: 9999; pointer-events: none; border: 2px solid white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
 #card-preview img { width: 240px; display: block; border-radius: 6px; }
+
+/* --- Winter Banner --- */
+.winter-banner {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100%);
+    background: linear-gradient(135deg, #1a237e, #0d47a1);
+    color: #e3f2fd;
+    padding: 18px 48px;
+    border-radius: 0 0 16px 16px;
+    z-index: 600;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+    border: 2px solid #5c6bc0;
+    border-top: none;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+}
+.winter-banner.show {
+    transform: translateX(-50%) translateY(0);
+}
+.winter-banner-icon {
+    font-size: 36px;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+.winter-banner-text {
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+.winter-banner-count {
+    font-size: 14px;
+    color: #90caf9;
+    margin-top: 2px;
+}

@@ -165,9 +165,25 @@ DWELLINGS = [
     {"id": "goshawk-moss", "type": "tb", "top": {"id": "goshawk", "tree": "douglas_fir"}, "bottom": {"id": "moss", "tree": "linden"}}
 ]
 
-ALPINE = []
+ALPINE_TREES = [
+    {"id": "european_larch", "name": "European Larch", "type": ["tree", "alps"], "cost": 1, "points": 3, "scoring": "flat", "has_bonus": True, "bonus": "place_alps", "action": None},
+    {"id": "stone_pine", "name": "Stone Pine", "type": ["tree", "alps"], "cost": 2, "points": 1, "scoring": "per_alps", "has_bonus": True, "bonus": "draw", "action": "draw"}, 
+]
+ALPINE_DWELLINGS_REFERENCE = [
 
-WOODLAND = []
+]
+ALPINE_DWELLINGS = []
+
+WOODLAND_TREES = [
+    {"id": "elderberry", "name": "Elderberry", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
+    {"id": "common_hazel", "name": "Common Hazel", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
+    {"id": "blackthorn", "name": "Blackthorn", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
+]
+
+WOODLAND_DWELLINGS_REFERENCE = [
+
+]
+WOODLAND_DWELLINGS = []
 
 PROMOS = []
 

@@ -15,6 +15,7 @@ let targetTreeIndex = null; // Saved dwelling target tree
 let targetPosition = null; // Saved dwelling target position
 let pendingAction = null; // Server's pending action data
 let actionSelectedCard = null; // Card index selected during action_play_dwelling
+let lastWinterLeft = 3; // Track winter cards remaining to detect draws
 
 var sounds = {
     draw: new Audio('audio/draw.mp3'),
@@ -72,6 +73,7 @@ socket.onmessage = function(event) {
         document.getElementById('game-over-overlay').style.display = 'none';
         document.getElementById('hand-tray').style.display = '';
         resetPlayState();
+        lastWinterLeft = 3;
         renderGameBoard(data.players || players);
         playSound('shuffle');
     }
@@ -119,6 +121,11 @@ socket.onmessage = function(event) {
         if (el) el.textContent = 'Deck: ' + data.count;
         var winterEl = document.getElementById('winter-count');
         if (winterEl) winterEl.textContent = data.winter_left;
+
+        if (data.winter_left < lastWinterLeft) {
+            showWinterBanner(3 - data.winter_left);
+        }
+        lastWinterLeft = data.winter_left;
     }
 
     if (data.type === 'action_prompt') {
@@ -621,6 +628,7 @@ function handleSlotClick(treeIndex, position) {
         } else {
             selectedPayment = [];
             renderHand();
+            renderForest(myName, myForest);
             updateActionBarForPlayState();
         }
         return;
@@ -963,6 +971,12 @@ function renderForest(playerName, cards) {
                         slotBtn.title = "Play here";
                         slotBtn.onclick = function() { handleSlotClick(treeIndex, pos); };
 
+                        // Show card preview cropped to the relevant side
+                        var previewImg = document.createElement('img');
+                        previewImg.src = 'images/cards/' + slotSelectedCard.image + '.jpg';
+                        previewImg.className = 'slot-preview-img preview-' + pos;
+                        slotBtn.appendChild(previewImg);
+
                         if (occupants.length > 0) {
                             var offset = occupants.length * 25;
                             if (pos === 'left') slotBtn.style.transform = 'translate(-' + offset + 'px, 0)';
@@ -973,6 +987,39 @@ function renderForest(playerName, cards) {
                         treeContainer.appendChild(slotBtn);
                     }
                 });
+            }
+
+            // Show pending dwelling during payment selection (ghost preview)
+            if (playerName === myName && isMyTurn) {
+                var pendingCard = null;
+                var pendingPos = null;
+
+                if (playState === 'selecting_payment' && targetTreeIndex === treeIndex && targetPosition) {
+                    pendingCard = myHand[selectedHandIndex];
+                    pendingPos = targetPosition;
+                } else if (playState === 'action_play_any' && actionSelectedCard !== null &&
+                           targetTreeIndex === treeIndex && targetPosition &&
+                           myHand[actionSelectedCard] && myHand[actionSelectedCard].type !== 'tree') {
+                    pendingCard = myHand[actionSelectedCard];
+                    pendingPos = targetPosition;
+                }
+
+                if (pendingCard && pendingPos) {
+                    var pendingImg = document.createElement('img');
+                    pendingImg.className = 'forest-card dwelling dwelling-' + pendingPos + ' dwelling-pending';
+                    pendingImg.src = 'images/cards/' + pendingCard.image + '.jpg';
+
+                    var pendingOccupants = (card.attachments && card.attachments[pendingPos]) ? card.attachments[pendingPos] : [];
+                    if (pendingOccupants.length > 0) {
+                        var offset = pendingOccupants.length * 25;
+                        if (pendingPos === 'left') pendingImg.style.transform = 'translate(-' + offset + 'px, 0)';
+                        if (pendingPos === 'right') pendingImg.style.transform = 'translate(' + offset + 'px, 0)';
+                        if (pendingPos === 'bottom') pendingImg.style.transform = 'translate(0, ' + offset + 'px)';
+                        if (pendingPos === 'top') pendingImg.style.transform = 'translate(0, -' + offset + 'px)';
+                    }
+
+                    treeContainer.appendChild(pendingImg);
+                }
             }
 
             el.appendChild(treeContainer);
@@ -1034,6 +1081,27 @@ function renderGameBoard(playerList) {
         section.innerHTML = html;
         board.appendChild(section);
     });
+}
+
+
+// ───────── Winter Banner ─────────
+
+function showWinterBanner(winterCount) {
+    var banner = document.createElement('div');
+    banner.className = 'winter-banner';
+    banner.innerHTML = '<div class="winter-banner-icon">&#10052;</div>' +
+        '<div class="winter-banner-text">Winter card drawn!</div>' +
+        '<div class="winter-banner-count">' + winterCount + ' of 3</div>';
+    document.body.appendChild(banner);
+
+    requestAnimationFrame(function() {
+        banner.classList.add('show');
+    });
+
+    setTimeout(function() {
+        banner.classList.remove('show');
+        setTimeout(function() { banner.remove(); }, 600);
+    }, 3000);
 }
 
 
