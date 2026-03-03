@@ -11,7 +11,6 @@ TREES = [
     {"id": "horse_chestnut",  "name": "Horse Chestnut",  "cost": 1, "count": 11, "points": 1,  "scoring": "squared"},
     {"id": "sycamore",        "name": "Sycamore",        "cost": 2, "count": 6,  "points": 1,  "scoring": "one_per_tree"},
 ]
-
 DWELLING_REFERENCE = [
     # Left-right
     {"id": "hare", "name": "European Hare", "type": "pawed", "cost": 0, "points": 1, "scoring": "per_hare", "has_bonus": None, "bonus": None, "action": "share_spot"},
@@ -66,7 +65,6 @@ DWELLING_REFERENCE = [
     {"id": "stag_beetle", "name": "Stag Beetle", "type": "insect", "cost": 2, "points": 1, "scoring": "per_pawed", "has_bonus": True, "bonus": "place_bird", "action": None},
     {"id": "pond_turtle", "name": "Pond Turtle", "type": "lizard", "cost": 2, "points": 5, "scoring": None, "has_bonus": False, "bonus": None, "action": "draw"}
 ]
-
 DWELLINGS = [
     # Left-right
     {"id": "hare-badger", "type": "lr", "left": {"id": "hare", "tree": "linden"}, "right": {"id": "badger", "tree": "douglas_fir"}},
@@ -170,20 +168,105 @@ ALPINE_TREES = [
     {"id": "stone_pine", "name": "Stone Pine", "type": ["tree", "alps"], "cost": 2, "points": 1, "scoring": "per_alps", "has_bonus": True, "bonus": "draw", "action": "draw"}, 
 ]
 ALPINE_DWELLINGS_REFERENCE = [
-
+    {"id": "alpine_marmot", "name": "Alpine Marmot", "type": "alps - pawed", "cost": 1, "points": 3, "scoring": "per_plant", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "chamois", "name": "Chamois", "type": "alps - cloven", "cost": 1, "points": 3, "scoring": "per_color", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "capercaillie", "name": "Capercaillie", "type": "alps - bird", "cost": 1, "points": 1, "scoring": "per_plant", "has_bonus": False, "bonus": None, "action": "place_plant"},
+    {"id": "mountain_hare", "name": "Mountain Hare", "type": "alps - pawed", "cost": 0, "points": 1, "scoring": "per_hare", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "steinbock", "name": "Steinbock", "type": "alps - cloven", "cost": 3, "points": 10, "scoring": "flat", "has_bonus": False, "bonus": None, "action": "turn"},
+    {"id": "savis_pipistrelle", "name": "Savi's Pipistrelle", "type": "alps - bat", "cost": 1, "points": 5, "scoring": "three_bat", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "phoebus_apollo", "name": "Phoebus Apollo", "type": "alps - insect - butterfly", "cost": 0, "points": 0, "scoring": "butterfly", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "black_trumpet", "name": "Black Trumpet", "type": "alps - mushroom", "cost": 2, "points": 0, "scoring": None, "has_bonus": False, "bonus": "draw_when_alps", "action": None},
+    {"id": "edelweiss", "name": "Edelweiss", "type": "alps - plant", "cost": 1, "points": 3, "scoring": "flat", "has_bonus": True, "bonus": "draw", "action": "draw"},
+    {"id": "blueberry", "name": "Blueberry", "type": "alps - plant", "cost": 1, "points": 2, "scoring": "per_different_bird", "has_bonus": False, "bonus": None, "action": "place_lizard"},
+    {"id": "alpine_newt", "name": "Alpine Newt", "type": "alps - lizard", "cost": 1, "points": 2, "scoring": "per_insect", "has_bonus": True, "bonus": "place_alps_and_insect", "action": None},
+    {"id": "golden_eagle", "name": "Golden Eagle", "type": "alps - bird", "cost": 1, "points": 1, "scoring": "per_pawed_and_lizard", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "bearded_vulture", "name": "Bearded Vulture", "type": "alps - bird", "cost": 1, "points": 1, "scoring": "per_cave", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "gentian", "name": "Gentian", "type": "alps - plant", "cost": 0, "points": 3, "scoring": "per_butterfly", "has_bonus": False, "bonus": None, "action": "place_butterfly"},
+    {"id": "common_raven", "name": "Common Raven", "type": "alps - bird", "cost": 1, "points": 5, "scoring": "flat", "has_bonus": False, "bonus": None, "action": "draw"},
 ]
-ALPINE_DWELLINGS = []
+ALPINE_DWELLINGS = [
+    {"id": "alpine_marmot-chamois", "type": "lr", "left": {"id": "alpine_marmot", "tree": "beech"}, "right": {"id": "chamois", "tree": "stone_pine"}},
+    {"id": "alpine_marmot-capercaillie", "type": "lr", "left": {"id": "alpine_marmot", "tree": "european_larch"}, "right": {"id": "capercaillie", "tree": "douglas_fir"}},
+    {"id": "mountain_hare-alpine_marmot", "type": "lr", "left": {"id": "mountain_hare", "tree": "silver_fir"}, "right": {"id": "alpine_marmot", "tree": "stone_pine"}},
+    {"id": "steinbock-alpine_marmot", "type": "lr", "left": {"id": "steinbock", "tree": "european_larch"}, "right": {"id": "alpine_marmot", "tree": "birch"}},
+    {"id": "chamois-capercaillie", "type": "lr", "left": {"id": "chamois", "tree": "european_larch"}, "right": {"id": "capercaillie", "tree": "beech"}},
+    {"id": "mountain_hare-chamois", "type": "lr", "left": {"id": "mountain_hare", "tree": "european_hare"}, "right": {"id": "chamois", "tree": "douglas_fir"}},
+    {"id": "savinis_pipistrelle-steinbock", "type": "lr", "left": {"id": "savis_pipistrelle", "tree": "silver_fir"}, "right": {"id": "alpine_marmot", "tree": "stone_pine"}},
+    {"id": "capercaillie-savis_pipistrelle", "type": "lr", "left": {"id": "capercaillie", "tree": "european_larch"}, "right": {"id": "savis_pipistrelle", "tree": "stone_pine"}},
+    {"id": "capercaillie-steinbock", "type": "lr", "left": {"id": "capercaillie", "tree": "stone_pine"}, "right": {"id": "steinbock", "tree": "douglas_fir"}},
+    {"id": "phoebus_apollo-black_trumpet", "type": "tb", "top": {"id": "phoebus_apollo", "tree": "stone_pine"}, "bottom": {"id": "black_trumpet", "tree": "european_larch"}},
+    {"id": "phoebus_apollo-edelweiss", "type": "tb", "top": {"id": "phoebus_apollo", "tree": "douglas_fir"}, "bottom": {"id": "edelweiss", "tree": "stone_pine"}},
+    {"id": "phoebus_apollo-blueberry", "type": "tb", "top": {"id": "phoebus_apollo", "tree": "european_larch"}, "bottom": {"id": "blueberry", "tree": "birch"}},
+    {"id": "phoebus_apollo-apline_newt", "type": "tb", "top": {"id": "phoebus_apollo", "tree": "silver_fir"}, "bottom": {"id": "apline_newt", "tree": "stone_pine"}},
+    {"id": "golden_eagle-black_trumpet", "type": "tb", "top": {"id": "golden_eagle", "tree": "beech"}, "bottom": {"id": "black_trumpet", "tree": "stone_pine"}},
+    {"id": "bearded_vulture-gentian", "type": "tb", "top": {"id": "bearded_vulture", "tree": "silver_fir"}, "bottom": {"id": "gentian", "tree": "european_larch"}},
+    {"id": "golden_eagle-apline_newt", "type": "tb", "top": {"id": "golden_eagle", "tree": "european_larch"}, "bottom": {"id": "apline_newt", "tree": "douglas_fir"}},
+    {"id": "common_raven-gentian", "type": "tb", "top": {"id": "common_raven", "tree": "european_larch"}, "bottom": {"id": "gentian", "tree": "beech"}},
+    {"id": "common_raven-blueberry", "type": "tb", "top": {"id": "common_raven", "tree": "douglas_fir"}, "bottom": {"id": "blueberry", "tree": "stone_pine"}},
+    {"id": "bearded_vulture-apline_newt", "type": "tb", "top": {"id": "bearded_vulture", "tree": "european_larch"}, "bottom": {"id": "apline_newt", "tree": "silver_fir"}},
+    {"id": "bearded_vulture-edelweiss", "type": "tb", "top": {"id": "bearded_vulture", "tree": "stone_pine"}, "bottom": {"id": "edelweiss", "tree": "european_larch"}},
+    {"id": "golden_eagle-gentian", "type": "tb", "top": {"id": "golden_eagle", "tree": "silver_fir"}, "bottom": {"id": "gentian", "tree": "stone_pine"}},
+    {"id": "savis_pipistrelle-mountain_hare", "type": "tb", "top": {"id": "savis_pipistrelle", "tree": "european_larch"}, "bottom": {"id": "mountain_hare", "tree": "stone_pine"}}
+]
 
 WOODLAND_TREES = [
-    {"id": "elderberry", "name": "Elderberry", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
-    {"id": "common_hazel", "name": "Common Hazel", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
-    {"id": "blackthorn", "name": "Blackthorn", "type": ["shrub", "woodland"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
+    {"id": "elderberry_linden", "name": "Elderberry", "type": ["shrub", "woodland", "linden"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
+    {"id": "elderberry_sycamore", "name": "Elderberry", "type": ["shrub", "woodland", "sycamore"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
+    {"id": "elderberry_birch", "name": "Elderberry", "type": ["shrub", "woodland", "birch"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
+    {"id": "elderberry_oak", "name": "Elderberry", "type": ["shrub", "woodland", "oak"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_plant", "action": "draw_when_plant"},
+    {"id": "common_hazel_horse_chestnut", "name": "Common Hazel", "type": ["shrub", "woodland", "horse_chestnut"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
+    {"id": "common_hazel_oak", "name": "Common Hazel", "type": ["shrub", "woodland", "oak"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
+    {"id": "common_hazel_beech", "name": "Common Hazel", "type": ["shrub", "woodland", "beech"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
+    {"id": "common_hazel_birch", "name": "Common Hazel", "type": ["shrub", "woodland", "birch"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_bat", "action": "draw_when_bat"},
+    {"id": "blackthorn_douglas_fir", "name": "Blackthorn", "type": ["shrub", "woodland", "douglas_fir"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
+    {"id": "blackthorn_birch", "name": "Blackthorn", "type": ["shrub", "woodland", "birch"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
+    {"id": "blackthorn_silver_fir", "name": "Blackthorn", "type": ["shrub", "woodland", "silver_fir"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
+    {"id": "blackthorn_sycamore", "name": "Blackthorn", "type": ["shrub", "woodland", "sycamore"], "cost": 2, "points": 0, "scoring": None, "has_bonus": True, "bonus": "place_butterfly", "action": "draw_when_butterfly"},
 ]
-
 WOODLAND_DWELLINGS_REFERENCE = [
-
+    {"id": "map_butterfly", "name": "Map Butterfly", "type": "woodland - insect - butterfly", "cost": 0, "points": 0, "scoring": "butterfly", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "digitalis", "name": "Digitalis", "type": "woodland - plant", "cost": 0, "points": 1, "scoring": "factorial_plant", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "stinging_nettle", "name": "Stinging Nettle", "type": "woodland - plant", "cost": 0, "points": 2, "scoring": "per_butterfly", "has_bonus": False, "bonus": None, "action": "stack_butterfly"},
+    {"id": "great_green_bush_cricket", "name": "Great Green Bush Cricket", "type": "woodland - insect", "cost": 1, "points": 1, "scoring": "per_insect", "has_bonus": False, "bonus": None, "action": "place_bird"},
+    {"id": "water_vole", "name": "Water Vole", "type": "woodland - pawed", "cost": 2, "points": 0, "scoring": "0", "has_bonus": True, "bonus": "turn", "action": "cards_as_sapling"},
+    {"id": "eurasian_magpie", "name": "Eurasian Magpie", "type": "woodland - bird", "cost": 3, "points": 1, "scoring": "flat", "has_bonus": True, "bonus": "draw_two_clearing", "action": "draw"},
+    {"id": "nightingale", "name": "Nightingale", "type": "woodland - bird", "cost": 1, "points": 5, "scoring": "if_on_shrub", "has_bonus": True, "bonus": "turn", "action": None},
+    {"id": "barn_owl", "name": "Barn Owl", "type": "woodland - bird", "cost": 2, "points": 3, "scoring": "per_bat", "has_bonus": False, "bonus": None, "action": "if_bat"},
+    {"id": "wild_boar_female", "name": "Wild Boar Female", "type": "woodland - cloven", "cost": 2, "points": 10, "scoring": "per_squeaker", "has_bonus": True, "bonus": "place_squeaker", "action": "empty_clearing"},
+    {"id": "bee_swarm", "name": "Bee Swarm", "type": "woodland - insect", "cost": 1, "points": 1, "scoring": "per_plant", "has_bonus": False, "bonus": None, "action": "plant_shrub_tree_to_cave"},
+    {"id": "european_bison", "name": "European Bison", "type": "woodland - cloven", "cost": 3, "points": 2, "scoring": "per_birch_and_oak", "has_bonus": False, "bonus": None, "action": "turn"},
+    {"id": "european_wildcat", "name": "European Wildcat", "type": "woodland - pawed", "cost": 1, "points": 1, "scoring": "per_woodland", "has_bonus": False, "bonus": None, "action": "draw_clearing"},
+    {"id": "common_pipistrelle", "name": "Common Pipistrelle", "type": "woodland - bat", "cost": 1, "points": 5, "scoring": "three_bat", "has_bonus": False, "bonus": None, "action": None},
+    {"id": "crane_fly", "name": "Crane Fly", "type": "woodland - insect", "cost": 1, "points": 1, "scoring": "per_bat", "has_bonus": True, "bonus": "bats_from_clearing", "action": "place_bats"},
+    {"id": "european_polecat", "name": "European Polecat", "type": "woodland - pawed", "cost": 2, "points": 10, "scoring": "alone_on_shrub_or_tree", "has_bonus": True, "bonus": "turn", "action": None},
+    {"id": "squeaker", "name": "Squeaker", "type": "woodland - cloven", "cost": 0, "points": 1, "scoring": "flat", "has_bonus": False, "bonus": None, "action": None}
 ]
-WOODLAND_DWELLINGS = []
+WOODLAND_DWELLINGS = [
+    {"id": "map_butterfly-digitalis", "type": "lr", "left": {"id": "map_butterfly", "tree": "linden"}, "right": {"id": "digitalis", "tree": "douglas_fir"}},
+    {"id": "map_butterfly-stinging_nettle", "type": "lr", "left": {"id": "map_butterfly", "tree": "sycamore"}, "right": {"id": "stinging_nettle", "tree": "birch"}},
+    {"id": "map_butterfly-great_green_bush_cricket", "type": "lr", "left": {"id": "map_butterfly", "tree": "oak"}, "right": {"id": "great_green_bush_cricket", "tree": "silver_fir"}},
+    {"id": "map_butterfly-water_vole", "type": "lr", "left": {"id": "map_butterfly", "tree": "silver_fir"}, "right": {"id": "water_vole", "tree": "sycamore"}},
+    {"id": "eurasian_magpie-digitalis", "type": "lr", "left": {"id": "eurasian_magpie", "tree": "beech"}, "right": {"id": "digitalis", "tree": "birch"}},
+    {"id": "eurasian_magpie-stinging_nettle", "type": "lr", "left": {"id": "eurasian_magpie", "tree": "silver_fir"}, "right": {"id": "stinging_nettle", "tree": "horse_chestnut"}},
+    {"id": "eurasian_magpie-great_green_bush_cricket", "type": "lr", "left": {"id": "eurasian_magpie", "tree": "birch"}, "right": {"id": "great_green_bush_cricket", "tree": "beech"}},
+    {"id": "nightingale-digitalis", "type": "lr", "left": {"id": "nightingale", "tree": "beech"}, "right": {"id": "digitalis", "tree": "sycamore"}},
+    {"id": "nightingale-stinging_nettle", "type": "lr", "left": {"id": "nightingale", "tree": "oak"}, "right": {"id": "stinging_nettle", "tree": "sycamore"}},
+    {"id": "nightingale-water_vole", "type": "lr", "left": {"id": "nightingale", "tree": "horse_chestnut"}, "right": {"id": "water_vole", "tree": "beech"}},
+    {"id": "barn_owl-digitalis", "type": "lr", "left": {"id": "barn_owl", "tree": "birch"}, "right": {"id": "digitalis", "tree": "oak"}},
+    {"id": "barn_owl-great_green_bush_cricket", "type": "lr", "left": {"id": "barn_owl", "tree": "sycamore"}, "right": {"id": "great_green_bush_cricket", "tree": "oak"}},
+    {"id": "wild_boar_female-bee_swarm", "type": "tb", "top": {"id": "wild_boar_female", "tree": "birch"}, "bottom": {"id": "bee_swarm", "tree": "sycamore"}},
+    {"id": "european_bison-wild_boar_female", "type": "tb", "top": {"id": "european_bison", "tree": "oak"}, "bottom": {"id": "wild_boar_female", "tree": "sycamore"}},
+    {"id": "wild_boar_female-european_wildcat", "type": "tb", "top": {"id": "wild_boar_female", "tree": "silver_fir"}, "bottom": {"id": "european_wildcat", "tree": "horse_chestnut"}},
+    {"id": "common_pipistrelle-squeaker", "type": "tb", "top": {"id": "common_pipistrelle", "tree": "linden"}, "bottom": {"id": "squeaker", "tree": "silver_fir"}},
+    {"id": "squeaker-crane_fly", "type": "tb", "top": {"id": "squeaker", "tree": "horse_chestnut"}, "bottom": {"id": "crane_fly", "tree": "beech"}},
+    {"id": "european_polecat-squeaker", "type": "tb", "top": {"id": "european_polecat", "tree": "silver_fir"}, "bottom": {"id": "squeaker", "tree": "douglas_fir"}},
+    {"id": "bee_swarm-common_pipistrelle", "type": "tb", "top": {"id": "bee_swarm", "tree": "beech"}, "bottom": {"id": "common_pipistrelle", "tree": "sycamore"}},
+    {"id": "european_wildcat-bee_swarm", "type": "tb", "top": {"id": "european_wildcat", "tree": "oak"}, "bottom": {"id": "bee_swarm", "tree": "birch"}},
+    {"id": "common_pipistrelle-european_bison", "type": "tb", "top": {"id": "common_pipistrelle", "tree": "birch"}, "bottom": {"id": "european_bison", "tree": "beech"}},
+    {"id": "european_bison-european_polecat", "type": "tb", "top": {"id": "european_bison", "tree": "beech"}, "bottom": {"id": "european_polecat", "tree": "sycamore"}},
+    {"id": "crane_fly-european_polecat", "type": "tb", "top": {"id": "crane_fly", "tree": "birch"}, "bottom": {"id": "european_polecat", "tree": "oak"}},
+    {"id": "european_wildcat-crane_fly", "type": "tb", "top": {"id": "european_wildcat", "tree": "sycamore"}, "bottom": {"id": "crane_fly", "tree": "oak"}}
+]
 
 PROMOS = []
 

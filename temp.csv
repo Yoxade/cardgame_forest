@@ -1,32 +1,26 @@
-id, type, cost, points, scoring, has_bonus, bonus, action
-alpine marmot, alps - pawed, 1, 3, per_plant, None, None, None
-chamois, alps - cloven, 1, 3, per_color, None, None, None
-capercaillie, alps - bird, 1, 1, per_plant, None, None, place_plant
-mountain_hare, alps - pawed, 0, 1, per_hare, None, None, None
-steinbock, alps - cloven, 3, 10, flat, None, None, turn
-savis_pipistrelle, alps - bat, 1, 5, three_bat, None, None, None
-phoebus_apollo, alps - insect - butterfly, 0, 0, butterfly, None, None, None
-black_trumpet, alps - mushroom, 2, 0, None, None, draw_when_alps
-edelweiss, alps - plant, 1, 3, flat, True, draw, draw
-blueberry, alps - plant, 1, 2, per_different_bird, None, None, place_lizard
-alpine newt, alps - lizard, 1, 2, per_insect, True, place_alps_and_insect, None
-golden_eagel, alps - bird, 1, 1, per_pawed_and_lizard, False, None, None
-bearded_vulture, alps - bird, 1, 1, per_cave, False, None, None
-gentian, alps - plant, 0, 3, per_butterfly, False, None, place_butterfly
-common_raven, alps - bird, 1, 5, flat, False, None, draw
 
-map_butterfly,
-digitalis,
-stinging_nettle,
-great_green_bush_cricket,
-water_vole,
-eurasian_magpie,
-nightingale,
-barn_owl,
-wild_boar_female,
-bee_swarm,
-european_bison,
-european_wildcat,
-common_pipistrelle,
-crane_fly,
-european_polecat,
+map_butterfly - linden, digitalis - douglas_fir
+map_butterfly - sycamore, stinging_nettle - birch
+map_butterfly - oak, great_green_bush_cricket - silver_fir
+map_butterfly - silver_fir, water_vole - sycamore
+eurasian_magpie - beech, digitalis - birch
+eurasian_magpie - silver_fir, stinging_nettle - horse_chestnut
+eurasian_magpie - birch, great_green_bush_cricket - beech
+nightingale - beech, digitalis - sycamore
+nightingale - oak, stinging_nettle - sycamore
+nightingale - horse_chestnut, water_vole - beech
+barn_owl - birch, digitalis - oak
+barn_owl - sycamore, great_green_bush_cricket - oak
+
+wild_boar_female - birch, bee_swarm - sycamore
+european_bison - oak, wild_boar_female - sycamore
+wild_boar_female - silver_fir, european_wildcat - horse_chestnut
+common_pipistrelle - linden, squeaker - silver_fir
+squeaker - horse_chestnut, crane_fly - beech
+european_polecat - silver_fir, squeaker - douglas_fir
+bee_swarm - beech, common_pipistrelle - sycamore
+european_wildcat - oak, bee_swarm - birch
+common_pipistrelle - birch, european_bison - beech
+european_bison - beech, european_polecat - sycamore
+crane_fly - birch, european_polecat - oak
+european_wildcat - sycamore, crane_fly - oak
