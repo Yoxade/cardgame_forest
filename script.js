@@ -1,3 +1,21 @@
+/*
+ * Forest Shuffle Client-Side Script
+ *
+ * This script manages all the client-side logic for the game. It communicates
+ * with the server via a WebSocket connection to send player actions and receive
+ * game state updates.
+ *
+ * Architecture:
+ * - A single WebSocket (`socket`) handles all server communication.
+ * - The `socket.onmessage` function is the central hub for receiving updates. It
+ *   parses messages from the server and calls the appropriate rendering or
+ *   state-update functions.
+ * - Game state is stored in global variables (e.g., `myHand`, `myForest`, `playState`).
+ * - Rendering functions (e.g., `renderHand`, `renderForest`) are responsible for
+ *   updating the DOM to reflect the current game state.
+ * - Event handlers (`handleHandClick`, `handleSlotClick`) capture user input and
+ *   translate it into actions to be sent to the server.
+ */
 const socket = new WebSocket('ws://' + window.location.host);
 let myRoom = '';
 let myName = '';
@@ -22,7 +40,13 @@ var sounds = {
     shuffle: new Audio('audio/shuffle.mp3')
 };
 
-// ───────── Socket Functions ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── WEBSOCKET COMMUNICATION ───
+// This section handles the raw WebSocket events. `onopen` establishes the
+// connection, `onclose` handles disconnection, and `onmessage` is the main
+// dispatcher that processes all incoming data from the server.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 socket.onopen = function() {
     if (pendingRoom) {
         socket.send(JSON.stringify({ type: 'join', room: pendingRoom, name: myName }));
@@ -43,6 +67,23 @@ socket.onmessage = function(event) {
         document.getElementById('lobby-screen').style.display = 'block';
         document.getElementById('room-code-display').textContent = myRoom;
         document.getElementById('start-btn').style.display = isHost ? 'block' : 'none';
+
+        // Add expansion options for the host
+        var startBtn = document.getElementById('start-btn');
+        if (isHost) {
+            if (!document.getElementById('expansion-options')) {
+                var expansionDiv = document.createElement('div');
+                expansionDiv.id = 'expansion-options';
+                expansionDiv.style.marginTop = '20px';
+                expansionDiv.innerHTML = `
+                    <div class="section-label">Expansions</div>
+                    <label style="margin-right: 15px;"><input type="checkbox" id="exp-alpine"> Alpine</label>
+                    <label><input type="checkbox" id="exp-woodland"> Woodland</label>
+                `;
+                // Insert before the start button
+                startBtn.parentNode.insertBefore(expansionDiv, startBtn);
+            }
+        }
     }
 
     if (data.type === 'player_list') {
@@ -142,7 +183,13 @@ socket.onmessage = function(event) {
 };
 
 
-// ───────── Lobby Functions ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── LOBBY & ROOM MANAGEMENT ───
+// These functions are used on the initial join screen and in the lobby. They
+// handle creating and joining rooms, entering a player name, and starting the
+// game (for the host).
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 function generateCode() {
     var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     var code = '';
@@ -178,7 +225,14 @@ function enterRoom(roomCode) {
 }
 
 function startGame() {
-    socket.send(JSON.stringify({ type: 'start_game', room: myRoom }));
+    const expansions = [];
+    if (document.getElementById('exp-alpine') && document.getElementById('exp-alpine').checked) {
+        expansions.push('alpine');
+    }
+    if (document.getElementById('exp-woodland') && document.getElementById('exp-woodland').checked) {
+        expansions.push('woodland');
+    }
+    socket.send(JSON.stringify({ type: 'start_game', room: myRoom, expansions: expansions }));
 }
 
 document.getElementById('roomInput').addEventListener('keydown', function(e) {
@@ -186,7 +240,13 @@ document.getElementById('roomInput').addEventListener('keydown', function(e) {
 });
 
 
-// ───────── Action Bar ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── ACTION BAR & TURN MANAGEMENT ───
+// The "Action Bar" is the sticky element at the top of the screen that displays
+// whose turn it is and what actions are available (e.g., "Draw Cards", "Cancel").
+// These functions update the action bar's text and buttons based on the current
+// game phase and player turn.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 var lastTurnData = null;
 
@@ -235,7 +295,12 @@ function updateActionBar(turnData) {
 }
 
 
-// ───────── Game Over ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── GAME OVER & PLAY AGAIN ───
+// These functions handle the end of the game. They display the final scores in
+// an overlay and provide options for the host to start a new game or for players
+// to return to the lobby.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function showGameOver(data) {
     var overlay = document.getElementById('game-over-overlay');
@@ -256,7 +321,7 @@ function showGameOver(data) {
     });
 
     // Only host can restart
-    playAgainBtn.style.display = isHost ? 'inline-block' : 'none';
+    playAgainBtn.style.display = isHost ? 'block' : 'none';
     overlay.style.display = 'flex';
 }
 
@@ -272,7 +337,13 @@ function returnToLobby() {
 }
 
 
-// ───────── Actions ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── PLAYER ACTIONS & GAME FLOW ───
+// This is the heart of the client-side game logic. It includes functions for
+// drawing cards, handling the complex multi-step process of playing a card
+// (selecting the card, selecting a location, selecting payment), and responding
+// to special server-driven action prompts (e.g., "cave a card").
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function drawCards() { 
     socket.send(
@@ -400,7 +471,12 @@ function updateActionBarForPlayState() {
 }
 
 // ───────── Action Prompt Handling ─────────
-
+// When the server needs the player to make a specific choice (e.g., choose a
+// card from hand to put in the cave), it sends an 'action_prompt'. This section
+// handles these prompts by setting the client's `playState` to a special mode
+// (e.g., 'action_select_hand'), which changes how clicks are interpreted until
+// the action is completed or skipped.
+// ----------------------------------
 function handleActionPrompt(data) {
     pendingAction = data;
 
@@ -691,7 +767,13 @@ function confirmPlay() {
 }
 
 
-// ───────── Card Hover Preview ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── UI & RENDERING ───
+// These functions are responsible for drawing and updating the game elements on
+// the screen. They take data from the server (or local state) and generate the
+// corresponding HTML. This includes rendering the player's hand, the discard pile,
+// each player's forest, and the main game board structure.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 var cardPreviewEl = null;
 function ensureCardPreview() {
@@ -735,6 +817,20 @@ function addPreviewListeners(imgEl) {
     imgEl.addEventListener('mousemove', moveCardPreview);
 }
 
+/**
+ * Determines the correct image path for a card, accounting for expansions.
+ * @param {object} card The card object from the server.
+ * @returns {string} The full path to the card's image.
+ */
+function getCardImagePath(card) {
+    let folder = 'cards';
+    if (card.expansion === 'alpine') {
+        folder = 'alpine';
+    } else if (card.expansion === 'woodland') {
+        folder = 'woodland';
+    }
+    return `images/${folder}/${card.image}.jpg`;
+}
 
 // ───────── Rendering ─────────
 
@@ -807,7 +903,7 @@ function renderHand() {
             }
         }
 
-        img.src = 'images/cards/' + card.image + '.jpg';
+        img.src = getCardImagePath(card);
         img.alt = card.name;
         img.title = card.name;
         img.onclick = function() { handleHandClick(idx); };
@@ -834,7 +930,7 @@ function renderDiscard(cards) {
         slot.onclick = null;
         if (i < cards.length) {
             var img = document.createElement('img');
-            img.src = 'images/cards/' + cards[i].image + '.jpg';
+            img.src = getCardImagePath(cards[i]);
             img.alt = cards[i].name;
             img.title = cards[i].name;
             addPreviewListeners(img);
@@ -848,6 +944,7 @@ function renderDiscard(cards) {
     }
 }
 
+// Fix this function to take the right car image
 function renderForest(playerName, cards) {
     var el = document.getElementById('forest-' + playerName);
     if (!el) return;
@@ -865,7 +962,7 @@ function renderForest(playerName, cards) {
             // Base Tree
             var treeImg = document.createElement('img');
             treeImg.className = 'forest-card tree-base';
-            treeImg.src = 'images/cards/' + card.image + '.jpg';
+            treeImg.src = getCardImagePath(card);
             treeImg.alt = card.name;
             treeImg.title = card.name + ' (' + card.points + ' pts)';
             addPreviewListeners(treeImg);
@@ -887,7 +984,7 @@ function renderForest(playerName, cards) {
                     occupants.forEach(function(dw, stackIdx) {
                         var dwImg = document.createElement('img');
                         dwImg.className = 'forest-card dwelling dwelling-' + pos;
-                        dwImg.src = 'images/cards/' + dw.image + '.jpg';
+                        dwImg.src = getCardImagePath(dw);
                         dwImg.alt = dw.name;
                         dwImg.title = dw.name + ' (' + dw.points + ' pts)';
 
@@ -973,7 +1070,7 @@ function renderForest(playerName, cards) {
 
                         // Show card preview cropped to the relevant side
                         var previewImg = document.createElement('img');
-                        previewImg.src = 'images/cards/' + slotSelectedCard.image + '.jpg';
+                        previewImg.src = getCardImagePath(slotSelectedCard);
                         previewImg.className = 'slot-preview-img preview-' + pos;
                         slotBtn.appendChild(previewImg);
 
@@ -1007,7 +1104,7 @@ function renderForest(playerName, cards) {
                 if (pendingCard && pendingPos) {
                     var pendingImg = document.createElement('img');
                     pendingImg.className = 'forest-card dwelling dwelling-' + pendingPos + ' dwelling-pending';
-                    pendingImg.src = 'images/cards/' + pendingCard.image + '.jpg';
+                    pendingImg.src = getCardImagePath(pendingCard);
 
                     var pendingOccupants = (card.attachments && card.attachments[pendingPos]) ? card.attachments[pendingPos] : [];
                     if (pendingOccupants.length > 0) {
@@ -1020,6 +1117,16 @@ function renderForest(playerName, cards) {
 
                     treeContainer.appendChild(pendingImg);
                 }
+            }
+
+            // Dynamically grow vertical margins when top/bottom dwellings are attached
+            var topCount = (card.attachments && card.attachments.top) ? card.attachments.top.length : 0;
+            var bottomCount = (card.attachments && card.attachments.bottom) ? card.attachments.bottom.length : 0;
+            if (topCount > 0) {
+                treeContainer.style.marginTop = (105 + (topCount - 1) * 25 + 15) + 'px';
+            }
+            if (bottomCount > 0) {
+                treeContainer.style.marginBottom = (105 + (bottomCount - 1) * 25 + 15) + 'px';
             }
 
             el.appendChild(treeContainer);
@@ -1084,7 +1191,11 @@ function renderGameBoard(playerList) {
 }
 
 
-// ───────── Winter Banner ─────────
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ─── MISCELLANEOUS UI & SOUNDS ───
+// Helper functions for showing UI feedback like the "Winter is Coming" banner
+// and for playing simple sound effects.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function showWinterBanner(winterCount) {
     var banner = document.createElement('div');

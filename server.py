@@ -1,3 +1,17 @@
+"""
+Forest Shuffle WebSocket Server
+
+This script runs the main game server using Python's asyncio and websockets libraries.
+It manages game state, player connections, and the flow of the game according to
+the rules of Forest Shuffle.
+
+Architecture:
+- A single WebSocket handler (`ws_handler`) manages all client connections.
+- Game state is stored in a global `ROOMS` dictionary, keyed by room code.
+- Each room contains player data, game state (deck, hands, forests), and turn order.
+- Actions from clients are received as JSON messages and processed to update the state.
+- State updates are broadcast back to all clients in a room to keep their UIs in sync.
+"""
 import asyncio
 import websockets
 import json
@@ -14,7 +28,13 @@ MAX_PLAYERS = 4
 PORT = 8000
 
 
-# ─── Broadcast helpers ───
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── BROADCAST HELPERS ───
+# These functions are responsible for sending state updates to clients. They ensure
+# that all players have a consistent view of the game board, hands, scores, etc.
+# Using specific broadcast functions for each piece of state (e.g., `broadcast_turn`,
+# `broadcast_discard`) is more efficient than sending the entire game state every time.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 def broadcast(room, msg):
     websockets.broadcast(room["players"], msg if isinstance(msg, str) else json.dumps(msg))
@@ -150,7 +170,12 @@ def add_to_hand(room, ws, card):
     return True
 
 
-# ─── Action result processing ───
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── ACTION & EFFECT PROCESSING ───
+# These functions handle the consequences of playing cards. This includes immediate
+# bonuses, interactive actions that require player input (like choosing a card to
+# cave), and continuous effects from cards like mushrooms.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 async def handle_action_result(result, room, room_name, ws, skip_advance, extra_turn=False):
     """Process an action/bonus result. Returns (skip_advance, extra_turn)."""
@@ -268,7 +293,14 @@ async def http_handler(path, request_headers):
     return http.HTTPStatus.OK, headers, body
 
 
-# ─── WebSocket handler ───
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── MAIN WEBSOCKET HANDLER ───
+# The `ws_handler` is the core of the server. It's an async function that runs
+# for the entire duration of a client's connection. It listens for incoming
+# messages in a loop and dispatches them to the appropriate logic based on the
+# message `type`. This is where all player actions are received and processed,
+# from joining a room to playing a card.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 async def ws_handler(websocket):
     current_room = None
@@ -301,8 +333,9 @@ async def ws_handler(websocket):
                 if current_room and current_room in ROOMS:
                     room = ROOMS[current_room]
                     if websocket == room["host"] and len(room["players"]) >= 2:
+                        expansions = data.get("expansions", [])
                         room["started"] = True
-                        room["deck"] = build_deck(len(room["players"]))
+                        room["deck"] = build_deck(len(room["players"]), expansions)
                         room["hands"] = {ws: [] for ws in room["players"]}
                         room["forests"] = {ws: [] for ws in room["players"]}
                         room["caves"] = {ws: [] for ws in room["players"]}
@@ -319,7 +352,7 @@ async def ws_handler(websocket):
                         broadcast(room, {"type": "game_started", "players": names})
                         broadcast_turn(current_room)
                         broadcast_cave_counts(current_room)
-                        broadcast_deck_count(current_room)
+                        broadcast_deck_count(current_room)                        
                         print(f"Game started in room: {current_room}")
 
             # ── Initial Draw (6 cards) ──
@@ -334,7 +367,7 @@ async def ws_handler(websocket):
                     continue
                 hand = room["hands"][websocket]
                 for _ in range(6):
-                    card = draw_card(room["deck"])
+                    card = draw_safe(room) # Use draw_safe to handle winter cards
                     if card:
                         hand.append(card)
                 await send_hand(room, websocket)
@@ -342,7 +375,12 @@ async def ws_handler(websocket):
                 print(f"{room['players'][websocket]} drew 6 cards ({len(room['deck'])} left)")
 
                 # Check if hand has at least one tree
-                has_tree = any(c.get("type") == "tree" for c in hand)
+                has_tree = any(
+                    "tree" in c.get("type")
+                    if isinstance(c.get("type"), (list, set, tuple))
+                    else c.get("type") == "tree"
+                    for c in hand
+                )
                 if not has_tree:
                     # Offer redraw
                     await websocket.send(json.dumps({
@@ -370,29 +408,22 @@ async def ws_handler(websocket):
                 accept = data.get("accept", False)
 
                 if accept:
-                    # Shuffle hand back into deck, preserving winter card positions
-                    # 1. Record winter card positions
-                    winter_positions = []
+                    # Simplified redraw logic:
+                    # 1. Separate winter cards from the main deck.
+                    winter_cards = [c for c in room["deck"] if c.get("type") == "winter"]
                     non_winter_deck = []
-                    for i, c in enumerate(room["deck"]):
-                        if c.get("type") == "winter":
-                            winter_positions.append(i)
-                        else:
-                            non_winter_deck.append(c)
+                    non_winter_deck = [c for c in room["deck"] if c.get("type") != "winter"]
 
-                    # 2. Shuffle hand cards into non-winter deck
+                    # 2. Add the player's hand back to the non-winter cards and shuffle.
                     returned = hand[:]
                     hand.clear()
                     non_winter_deck.extend(returned)
                     random.shuffle(non_winter_deck)
 
-                    # 3. Reinsert winter cards at their original positions
-                    rebuilt = non_winter_deck[:]
-                    for pos in sorted(winter_positions):
-                        idx = min(pos, len(rebuilt))
-                        rebuilt.insert(idx, {"type": "winter", "image": "winter"})
-
-                    room["deck"] = rebuilt
+                    # 3. Re-insert winter cards at their proportional positions.
+                    for i, winter_card in enumerate(winter_cards):
+                        non_winter_deck.insert(len(non_winter_deck) // (len(winter_cards) + 1) * (i + 1), winter_card)
+                    room["deck"] = non_winter_deck
 
                     # 4. Draw 6 new cards
                     for _ in range(6):
@@ -601,7 +632,7 @@ async def ws_handler(websocket):
                 occupants = forest[tree_idx]["attached"][pos]
                 playing_side_data = hand[idx].get(pos, {})
                 playing_id = playing_side_data.get("id")
-
+                
                 if len(occupants) > 0:
                     occupant_side_data = occupants[0].get(pos, {})
                     occupant_id = occupant_side_data.get("id")
@@ -648,27 +679,24 @@ async def ws_handler(websocket):
                 # Get the played side's data (left/right/top/bottom)
                 side_data = played_card.get(pos, {})
 
-                # Execute on-play action first
+                # Execute on-play action and unconditional bonuses first
                 skip_advance = False
                 extra_turn = False
-                action_name = side_data.get("action")
-                if action_name and not room.get("pending_action"):
-                    action_result = execute_action(action_name, room, websocket, played_card)
-                    skip_advance, extra_turn = await handle_action_result(action_result, room, current_room, websocket, skip_advance, extra_turn)
+                for bonus_key in ["action", "unconditional_bonus"]:
+                    bonus_name = side_data.get(bonus_key)
+                    if bonus_name and not room.get("pending_action"):
+                        result = execute_action(bonus_name, room, websocket, played_card)
+                        skip_advance, extra_turn = await handle_action_result(result, room, current_room, websocket, skip_advance, extra_turn)
 
-                # Then check dwelling bonus (matching tree type in payment)
+                # Then check conditional dwelling bonus (matching tree type in payment)
                 bonus_name = side_data.get("bonus")
-                has_bonus = side_data.get("has_bonus")
-                if bonus_name and has_bonus is not None and not room.get("pending_action"):
+                if bonus_name and side_data.get("has_bonus") is True and not room.get("pending_action"):
                     trigger = False
-                    if has_bonus is True and paid_cards:
-                        # Tree-conditional: requires matching tree in payment
+                    if paid_cards:
+                        # Conditional bonus requires a matching tree in the payment
                         tree_requirement = side_data.get("tree")
                         paid_trees = _paid_tree_types(paid_cards)
                         trigger = tree_requirement in paid_trees
-                    elif has_bonus is False:
-                        # Unconditional: always fires when played
-                        trigger = True
                     if trigger:
                         bonus_result = execute_action(bonus_name, room, websocket, played_card)
                         skip_advance, extra_turn = await handle_action_result(bonus_result, room, current_room, websocket, skip_advance, extra_turn)
@@ -752,7 +780,8 @@ async def ws_handler(websocket):
                 if websocket != room["host"]:
                     await websocket.send(json.dumps({"type": "error", "message": "Only the host can restart"}))
                     continue
-                room["deck"] = build_deck(len(room["players"]))
+                # Restart with the same expansions as the previous game
+                room["deck"] = build_deck(len(room["players"]), room.get("expansions", []))
                 room["hands"] = {ws: [] for ws in room["players"]}
                 room["forests"] = {ws: [] for ws in room["players"]}
                 room["caves"] = {ws: [] for ws in room["players"]}
@@ -778,20 +807,32 @@ async def ws_handler(websocket):
     finally:
         if current_room and current_room in ROOMS:
             room = ROOMS[current_room]
+            player_name = room["players"].get(websocket, "A player")
             room["players"].pop(websocket, None)
-            if "hands" in room:
-                room["hands"].pop(websocket, None)
-            if "forests" in room:
-                room["forests"].pop(websocket, None)
-            if "caves" in room:
-                room["caves"].pop(websocket, None)
-            # Clear pending action if it belonged to disconnected player
-            pending = room.get("pending_action")
-            if pending and pending.get("player") == websocket:
-                room["pending_action"] = None
+
+            # If the game has started, handle the disconnection more gracefully
+            if room.get("started", False):
+                # Remove player from turn order
+                if websocket in room.get("turn_order", []):
+                    # If it was their turn, advance to the next player
+                    is_their_turn = room["turn_order"][room["turn_index"]] == websocket
+                    room["turn_order"].remove(websocket)
+                    if is_their_turn:
+                        # The turn index might now be out of bounds, so modulo is important
+                        room["turn_index"] = room["turn_index"] % len(room["turn_order"]) if room["turn_order"] else 0
+                        if room["turn_order"]:
+                            broadcast_turn(current_room)
+
+                # Clear pending action if it belonged to the disconnected player
+                pending = room.get("pending_action")
+                if pending and pending.get("player") == websocket:
+                    room["pending_action"] = None
+
             if len(room["players"]) == 0:
+                print(f"Room {current_room} is now empty and has been closed.")
                 del ROOMS[current_room]
             else:
+                print(f"{player_name} disconnected from room {current_room}.")
                 broadcast_player_list(current_room)
 
 

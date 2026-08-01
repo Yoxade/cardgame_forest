@@ -167,7 +167,7 @@ def two_per_attached(card, forest, all_forests):
 @register("squared")
 def squared(card, forest, all_forests):
     tree_count = _tree_count(forest, card.get("id"))
-    return tree_count ** 2 / tree_count
+    return tree_count * tree_count
 
 @register("one_per_tree")
 def one_per_tree(card, forest, all_forests):
@@ -218,22 +218,6 @@ def if_with_bat(card, forest, all_forests):
             if v == "bat" or (isinstance(v, list) and "bat" in v):
                 return card.get("points", 0)
     return 0
-
-@register("per_type")
-def per_type(card, forest, all_forests):
-    tree_type = card.get("tree", "")
-    if not tree_type:
-        return 0
-    count = _tree_count(forest, tree_type)
-    for tree in forest:
-        if tree.get("type") != "tree":
-            continue
-        for pos in ("left", "right", "top", "bottom"):
-            for dwelling in tree.get("attached", {}).get(pos, []):
-                creature = dwelling.get(pos, {})
-                if creature and creature.get("tree") == tree_type:
-                    count += 1
-    return count * card.get("points", 0)
 
 @register("most_trees")
 def most_trees(card, forest, all_forests):

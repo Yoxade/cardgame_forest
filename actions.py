@@ -1,13 +1,21 @@
 """
-Action registry for Forest Shuffle.
+Action and Completer Registry for Forest Shuffle
 
-Actions fire when a card is played (or when a bonus triggers).
-Each action receives (room, ws, card) and returns:
-  - False          → advance turn normally
-  - True           → skip turn advance (extra turn)
-  - dict           → {"skip_advance": bool, "pending": {...}} for interactive actions
+This file defines the logic for all card actions and bonuses in the game.
 
-Completers handle the player's response to an interactive prompt.
+────────────────────────────────────────────────────────────────────────────────
+
+`ACTIONS` are functions that fire when a card is played or a bonus is triggered.
+They receive the game state (`room`, `ws`) and the card that caused the action.
+An action can:
+  - Return `False`: The turn proceeds normally.
+  - Return `True`: The current player gets an extra turn.
+  - Return a `dict`: This initiates an interactive prompt for the player. The
+    turn is paused until the player responds.
+
+`COMPLETERS` are functions that handle the player's response to an interactive
+prompt. They receive the player's response data and apply the final effects of
+the action (e.g., moving a card to the cave, playing a free card).
 """
 from cards import draw_safe
 
@@ -17,7 +25,10 @@ COMPLETERS = {}
 MAX_HAND_SIZE = 10
 MAX_DISCARD_SIZE = 10
 
-
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── REGISTRATION & EXECUTION ───
+# These are the core functions for running actions and completers by name.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 def _draw_to_hand(room, ws):
     """Draw a card and add to hand, respecting hand limit. Returns the card or None."""
     if len(room["hands"][ws]) >= MAX_HAND_SIZE:
@@ -64,7 +75,10 @@ def complete_pending(room, ws, pending, response):
     return fn(room, ws, pending, response)
 
 
-# ─── Helpers ───
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── HELPER FUNCTIONS ───
+# Utility functions used by various actions and completers.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 def _count_in_forest(forest, key, value):
     """Count cards with key==value across the forest including attached creatures."""
@@ -107,8 +121,10 @@ def _find_matching_hand_indices(room, ws, type_name):
     return indices
 
 
-# ─── Simple Non-Interactive Actions ───
-
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── SIMPLE NON-INTERACTIVE ACTIONS ───
+# These actions have an immediate, one-shot effect and do not require player input.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register("draw")
 def action_draw(room, ws, card):
@@ -156,9 +172,12 @@ def action_draw_per_deer(room, ws, card):
     return False
 
 
-# ─── Continuous (passive) mushroom effects ───
-# These do nothing when played — they set up triggers checked by server.py
-# after every card play.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── PASSIVE & CONTINUOUS ACTIONS ───
+# These actions don't do anything on their own when the card is played. Instead,
+# they serve as markers. The main server logic in `server.py` checks for these
+# markers after every card play to trigger their continuous effects.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register("draw_when_top")
 def action_draw_when_top(room, ws, card):
@@ -190,8 +209,11 @@ def action_toad_sharing(room, ws, card):
     return False
 
 
-# ─── Interactive Actions (return pending dicts) ───
-
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── INTERACTIVE ACTIONS (PROMPT INITIATORS) ───
+# These actions initiate a prompt for the player. They return a dictionary that
+# tells the server to pause the game and wait for an `action_response` from the client.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register("hand_to_cave")
 def action_hand_to_cave(room, ws, card):
@@ -289,8 +311,11 @@ def action_play_cards(room, ws, card):
     }
 
 
-# ─── Completers (handle action_response from client) ───
-
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── COMPLETERS (PROMPT HANDLERS) ───
+# These functions are called when the server receives an `action_response` from a
+# client. They execute the final part of an interactive action based on the player's choices.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register_completer("hand_to_cave")
 def complete_hand_to_cave(room, ws, pending, response):
@@ -405,6 +430,10 @@ def complete_play_cards(room, ws, pending, response):
     play_type = response.get("play_type")
     hand = room["hands"][ws]
 
+    # Basic validation: if hand is empty, something is wrong.
+    if not hand:
+        return False
+
     if play_type == "tree":
         idx = response.get("index", -1)
         payment = response.get("payment", [])
@@ -412,13 +441,14 @@ def complete_play_cards(room, ws, pending, response):
             return False
         card = hand[idx]
         if card.get("type") != "tree":
-            return False
+            return False # Should not happen if client is correct
         if len(payment) != card.get("cost", 0):
             return False
         if idx in payment or len(set(payment)) != len(payment):
             return False
-        if any(p < 0 or p >= len(hand) for p in payment):
-            return False
+        # Re-check hand length for payment indices, as hand could have changed
+        if any(p < 0 or p >= len(room["hands"][ws]) for p in payment):
+            return False # Invalid payment index
         all_remove = sorted(set(payment) | {idx}, reverse=True)
         played = None
         for ri in all_remove:
@@ -448,8 +478,8 @@ def complete_play_cards(room, ws, pending, response):
             return False
         if idx in payment or len(set(payment)) != len(payment):
             return False
-        if any(p < 0 or p >= len(hand) for p in payment):
-            return False
+        if any(p < 0 or p >= len(room["hands"][ws]) for p in payment):
+            return False # Invalid payment index
         all_remove = sorted(set(payment) | {idx}, reverse=True)
         played = None
         for ri in all_remove:
