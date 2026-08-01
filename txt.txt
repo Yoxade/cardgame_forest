@@ -1,0 +1,12 @@
+1. Add the scoring of all the cards
+    per_alps
+    per_different_bird
+    per pawed and lizard
+    per cave
+
+    if on shrub
+    factorial_plant
+    per birch and oak
+    per woodland
+    alone on shrub or tree
+2. 
