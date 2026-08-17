@@ -114,7 +114,8 @@ def _find_matching_hand_indices(room, ws, type_name):
     """Return hand indices of dwelling cards that have a side matching type_name."""
     indices = []
     for i, card in enumerate(room["hands"][ws]):
-        if card.get("type") == "tree":
+        c_type = card.get("type", "")
+        if c_type == "tree" or (isinstance(c_type, list) and "tree" in c_type):
             continue
         if _card_has_side_type(card, type_name):
             indices.append(i)
@@ -147,6 +148,14 @@ def action_turn(room, ws, card):
     return True
 
 
+@register("turn_if_bat")
+def action_turn_if_bat(room, ws, card):
+    """Grant an extra turn if the player has a bat in their forest."""
+    if _count_in_forest(room["forests"][ws], "type", "bat") > 0:
+        return True
+    return False
+
+
 @register("draw_and_turn")
 def action_draw_and_turn(room, ws, card):
     """Draw 1 card and grant an extra turn."""
@@ -173,46 +182,88 @@ def action_draw_per_deer(room, ws, card):
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ─── CLEARING & CAVE ACTIONS ───
+# Actions that interact with the clearing (discard pile) or caves.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+@register("empty_clearing")
+def action_empty_clearing(room, ws, card):
+    """Empty the clearing when placed."""
+    room["discard"].clear()
+    return False
+
+
+@register("draw_clearing")
+def action_draw_clearing(room, ws, card):
+    """Draw 1 card from the clearing."""
+    if room["discard"] and len(room["hands"][ws]) < MAX_HAND_SIZE:
+        room["hands"][ws].append(room["discard"].pop())
+    return False
+
+
+@register("draw_two_clearing")
+def action_draw_two_clearing(room, ws, card):
+    """Draw 2 cards from the clearing when placed."""
+    for _ in range(2):
+        if room["discard"] and len(room["hands"][ws]) < MAX_HAND_SIZE:
+            room["hands"][ws].append(room["discard"].pop())
+    return False
+
+
+@register("bats_from_clearing")
+def action_bats_from_clearing(room, ws, card):
+    """Draw all bats from the clearing to the hand automatically."""
+    remaining_discard = []
+    for c in room["discard"]:
+        if _card_has_side_type(c, "bat") and len(room["hands"][ws]) < MAX_HAND_SIZE:
+            room["hands"][ws].append(c)
+        else:
+            remaining_discard.append(c)
+    room["discard"] = remaining_discard
+    return False
+
+
+@register("plant_shrub_tree_to_cave")
+def action_plant_shrub_tree_to_cave(room, ws, card):
+    """Move all plants, shrubs, and trees from discard/clearing into cave."""
+    remaining = []
+    for c in room["discard"]:
+        c_type = c.get("type", "")
+        is_match = False
+        if isinstance(c_type, list):
+            is_match = any(t in ("tree", "shrub", "plant") for t in c_type)
+        else:
+            is_match = c_type in ("tree", "shrub", "plant") or _card_has_side_type(c, "plant")
+
+        if is_match:
+            room["caves"][ws].append(c)
+        else:
+            remaining.append(c)
+    room["discard"] = remaining
+    return False
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ─── PASSIVE & CONTINUOUS ACTIONS ───
-# These actions don't do anything on their own when the card is played. Instead,
-# they serve as markers. The main server logic in `server.py` checks for these
-# markers after every card play to trigger their continuous effects.
+# These actions serve as markers checked by server.py continuous triggers.
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register("draw_when_top")
-def action_draw_when_top(room, ws, card):
-    """Continuous: draw when a card is played on top of a tree. (Passive)"""
-    return False
-
-
 @register("draw_when_tree")
-def action_draw_when_tree(room, ws, card):
-    """Continuous: draw when a tree card is played. (Passive)"""
-    return False
-
-
 @register("draw_when_pawed")
-def action_draw_when_pawed(room, ws, card):
-    """Continuous: draw when a pawed type is played. (Passive)"""
-    return False
-
-
+@register("draw_when_alps")
+@register("draw_when_plant")
+@register("draw_when_bat")
+@register("draw_when_butterfly")
+@register("stack_butterfly")
 @register("share_spot")
-def action_share_spot(room, ws, card):
-    """Hare sharing — handled by slot validation in server.py."""
-    return False
-
-
 @register("toad_sharing")
-def action_toad_sharing(room, ws, card):
-    """Toad sharing — handled by slot validation in server.py."""
+def action_passives(room, ws, card):
     return False
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ─── INTERACTIVE ACTIONS (PROMPT INITIATORS) ───
-# These actions initiate a prompt for the player. They return a dictionary that
-# tells the server to pause the game and wait for an `action_response` from the client.
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register("hand_to_cave")
@@ -272,13 +323,55 @@ def _make_place_action(action_name, filter_type):
 _make_place_action("place_pawed", "pawed")
 _make_place_action("place_cloven", "cloven")
 _make_place_action("place_bird", "bird")
+_make_place_action("place_bat", "bat")
 _make_place_action("place_bats", "bat")
+_make_place_action("place_alps", "alps")
+_make_place_action("place_plant", "plant")
+_make_place_action("place_lizard", "lizard")
+_make_place_action("place_butterfly", "butterfly")
+_make_place_action("place_squeaker", "squeaker")
+
+
+def _prompt_alps_or_insect(room, ws, remaining_types):
+    """Find eligible cards for the remaining allowed types and build the pending prompt."""
+    eligible = []
+    for t in remaining_types:
+        eligible.extend(_find_matching_hand_indices(room, ws, t))
+    eligible = sorted(set(eligible))
+
+    if not eligible or not remaining_types:
+        return None
+
+    types_str = " and/or ".join(remaining_types)
+    return {
+        "skip_advance": True,
+        "pending": {
+            "action": "place_alps_and_insect",
+            "player": ws,
+            "prompt": "play_free_dwelling",
+            "message": f"Place a {types_str} card from your hand for free, or skip",
+            "skippable": True,
+            "remaining_types": remaining_types,
+            "eligible": eligible,
+        }
+    }
+
+
+@register("place_alps_and_insect")
+@register("place_alps_and_insects")
+def action_place_alps_and_insect(room, ws, card):
+    """Player may place an alps card and/or an insect card for free."""
+    prompt_data = _prompt_alps_or_insect(room, ws, ["alps", "insect"])
+    return prompt_data if prompt_data else False
 
 
 @register("additional_tree")
 def action_additional_tree(room, ws, card):
     """Player may play an additional tree from hand, paying its cost."""
-    tree_indices = [i for i, c in enumerate(room["hands"][ws]) if c.get("type") == "tree"]
+    tree_indices = [
+        i for i, c in enumerate(room["hands"][ws])
+        if c.get("type") == "tree" or (isinstance(c.get("type"), list) and "tree" in c.get("type"))
+    ]
     if not tree_indices:
         return False
     return {
@@ -311,10 +404,25 @@ def action_play_cards(room, ws, card):
     }
 
 
+@register("cards_as_sapling")
+def action_cards_as_sapling(room, ws, card):
+    """Player may play any number of cards from hand as saplings (no costs). Repeating prompt."""
+    if not room["hands"][ws]:
+        return False
+    return {
+        "skip_advance": True,
+        "pending": {
+            "action": "cards_as_sapling",
+            "player": ws,
+            "prompt": "select_from_hand",
+            "message": "Select a card from your hand to play as a sapling (no cost), or skip",
+            "skippable": True,
+        }
+    }
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ─── COMPLETERS (PROMPT HANDLERS) ───
-# These functions are called when the server receives an `action_response` from a
-# client. They execute the final part of an interactive action based on the player's choices.
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 @register_completer("hand_to_cave")
@@ -351,9 +459,7 @@ def complete_place_free_dwelling(room, ws, pending, response):
     hand = room["hands"][ws]
     forest = room["forests"][ws]
 
-    if card_idx < 0 or card_idx >= len(hand):
-        return False
-    if tree_idx < 0 or tree_idx >= len(forest):
+    if card_idx < 0 or card_idx >= len(hand) or tree_idx < 0 or tree_idx >= len(forest):
         return False
     if pos not in ("top", "bottom", "left", "right"):
         return False
@@ -363,14 +469,12 @@ def complete_place_free_dwelling(room, ws, pending, response):
     if not side_data:
         return False
 
-    # Verify type matches filter
     filter_type = pending.get("filter_type")
     if filter_type:
         t = side_data.get("type", "")
         if not (t == filter_type or (isinstance(t, list) and filter_type in t)):
             return False
 
-    # Verify slot is available (basic check)
     tree = forest[tree_idx]
     occupants = tree["attached"][pos]
     playing_id = side_data.get("id")
@@ -386,6 +490,79 @@ def complete_place_free_dwelling(room, ws, pending, response):
 
     played_card = hand.pop(card_idx)
     tree["attached"][pos].append(played_card)
+    room["_last_completed_play"] = {
+        "card": played_card,
+        "type": "dwelling",
+        "pos": pos,
+        "side_data": side_data,
+        "paid_cards": [],
+    }
+    return False
+
+
+@register_completer("place_alps_and_insect")
+def complete_place_alps_and_insect(room, ws, pending, response):
+    if response.get("skipped"):
+        return False
+
+    card_idx = response.get("card_index", -1)
+    tree_idx = response.get("tree_index", -1)
+    pos = response.get("position", "")
+
+    hand = room["hands"][ws]
+    forest = room["forests"][ws]
+    remaining_types = list(pending.get("remaining_types", []))
+
+    if card_idx < 0 or card_idx >= len(hand) or tree_idx < 0 or tree_idx >= len(forest):
+        return False
+    if pos not in ("top", "bottom", "left", "right"):
+        return False
+
+    card = hand[card_idx]
+    side_data = card.get(pos, {})
+    if not side_data:
+        return False
+
+    side_type = side_data.get("type", "")
+    matched_type = None
+    for t in remaining_types:
+        if side_type == t or (isinstance(side_type, list) and t in side_type):
+            matched_type = t
+            break
+
+    if not matched_type:
+        return False
+
+    tree = forest[tree_idx]
+    occupants = tree["attached"][pos]
+    playing_id = side_data.get("id")
+    if len(occupants) > 0:
+        occupant_id = occupants[0].get(pos, {}).get("id")
+        if playing_id == "common_toad" and occupant_id == "common_toad":
+            if len(occupants) >= 2:
+                return False
+        elif playing_id == "hare" and occupant_id == "hare":
+            pass
+        else:
+            return False
+
+    played_card = hand.pop(card_idx)
+    tree["attached"][pos].append(played_card)
+    room["_last_completed_play"] = {
+        "card": played_card,
+        "type": "dwelling",
+        "pos": pos,
+        "side_data": side_data,
+        "paid_cards": [],
+    }
+
+    # Consume the matched type and prompt for the remaining type if eligible cards remain
+    remaining_types.remove(matched_type)
+    next_prompt = _prompt_alps_or_insect(room, ws, remaining_types)
+    if next_prompt:
+        room["pending_action"] = next_prompt["pending"]
+        return True
+
     return False
 
 
@@ -400,25 +577,34 @@ def complete_additional_tree(room, ws, pending, response):
     if idx < 0 or idx >= len(hand):
         return False
     card = hand[idx]
-    if card.get("type") != "tree":
+    is_tree = card.get("type") == "tree" or (isinstance(card.get("type"), list) and "tree" in card.get("type"))
+    if not is_tree:
         return False
     if len(payment) != card.get("cost", 0):
         return False
-    if idx in payment:
+    if idx in payment or len(set(payment)) != len(payment):
         return False
-    if len(set(payment)) != len(payment) or any(p < 0 or p >= len(hand) for p in payment):
+    if any(p < 0 or p >= len(hand) for p in payment):
         return False
 
     all_remove = sorted(set(payment) | {idx}, reverse=True)
     played = None
+    paid_cards = []
     for ri in all_remove:
         removed = hand.pop(ri)
         if ri == idx:
             played = removed
         else:
+            paid_cards.append(removed)
             room["discard"].append(removed)
     room["forests"][ws].append(played)
     _check_discard_overflow(room)
+
+    room["_last_completed_play"] = {
+        "card": played,
+        "type": "tree",
+        "paid_cards": paid_cards,
+    }
     return False
 
 
@@ -429,8 +615,6 @@ def complete_play_cards(room, ws, pending, response):
 
     play_type = response.get("play_type")
     hand = room["hands"][ws]
-
-    # Basic validation: if hand is empty, something is wrong.
     if not hand:
         return False
 
@@ -440,25 +624,31 @@ def complete_play_cards(room, ws, pending, response):
         if idx < 0 or idx >= len(hand):
             return False
         card = hand[idx]
-        if card.get("type") != "tree":
-            return False # Should not happen if client is correct
-        if len(payment) != card.get("cost", 0):
+        is_tree = card.get("type") == "tree" or (isinstance(card.get("type"), list) and "tree" in card.get("type"))
+        if not is_tree:
             return False
-        if idx in payment or len(set(payment)) != len(payment):
+        if len(payment) != card.get("cost", 0) or idx in payment or len(set(payment)) != len(payment):
             return False
-        # Re-check hand length for payment indices, as hand could have changed
         if any(p < 0 or p >= len(room["hands"][ws]) for p in payment):
-            return False # Invalid payment index
+            return False
         all_remove = sorted(set(payment) | {idx}, reverse=True)
         played = None
+        paid_cards = []
         for ri in all_remove:
             removed = hand.pop(ri)
             if ri == idx:
                 played = removed
             else:
+                paid_cards.append(removed)
                 room["discard"].append(removed)
         room["forests"][ws].append(played)
         _check_discard_overflow(room)
+
+        room["_last_completed_play"] = {
+            "card": played,
+            "type": "tree",
+            "paid_cards": paid_cards,
+        }
 
     elif play_type == "dwelling":
         idx = response.get("index", -1)
@@ -466,34 +656,39 @@ def complete_play_cards(room, ws, pending, response):
         pos = response.get("position", "")
         payment = response.get("payment", [])
         forest = room["forests"][ws]
-        if idx < 0 or idx >= len(hand):
-            return False
-        if tree_idx < 0 or tree_idx >= len(forest):
+        if idx < 0 or idx >= len(hand) or tree_idx < 0 or tree_idx >= len(forest):
             return False
         if pos not in ("top", "bottom", "left", "right"):
             return False
         side_data = hand[idx].get(pos, {})
         card_cost = side_data.get("cost", 0)
-        if len(payment) != card_cost:
-            return False
-        if idx in payment or len(set(payment)) != len(payment):
+        if len(payment) != card_cost or idx in payment or len(set(payment)) != len(payment):
             return False
         if any(p < 0 or p >= len(room["hands"][ws]) for p in payment):
-            return False # Invalid payment index
+            return False
         all_remove = sorted(set(payment) | {idx}, reverse=True)
         played = None
+        paid_cards = []
         for ri in all_remove:
             removed = hand.pop(ri)
             if ri == idx:
                 played = removed
             else:
+                paid_cards.append(removed)
                 room["discard"].append(removed)
         forest[tree_idx]["attached"][pos].append(played)
         _check_discard_overflow(room)
+
+        room["_last_completed_play"] = {
+            "card": played,
+            "type": "dwelling",
+            "pos": pos,
+            "side_data": side_data,
+            "paid_cards": paid_cards,
+        }
     else:
         return False
 
-    # Re-prompt if player has cards left
     if room["hands"][ws]:
         room["pending_action"] = {
             "action": "play_cards",
@@ -502,6 +697,38 @@ def complete_play_cards(room, ws, pending, response):
             "message": "Play another card (paying its cost), or skip to end",
             "skippable": True,
         }
-        return True  # stay on this turn
+        return True
 
+    return False
+
+
+@register_completer("cards_as_sapling")
+def complete_cards_as_sapling(room, ws, pending, response):
+    if response.get("skipped"):
+        return False
+    idx = response.get("index", -1)
+    hand = room["hands"][ws]
+    if 0 <= idx < len(hand):
+        hand.pop(idx)
+        sapling = {
+            "id": "sapling",
+            "name": "Sapling",
+            "type": "tree",
+            "cost": 0,
+            "points": 0,
+            "image": "t_birch",
+            "attached": {"left": [], "right": [], "top": [], "bottom": []},
+            "stashed": [],
+        }
+        room["forests"][ws].append(sapling)
+
+    if room["hands"][ws]:
+        room["pending_action"] = {
+            "action": "cards_as_sapling",
+            "player": ws,
+            "prompt": "select_from_hand",
+            "message": "Select another card to play as a sapling, or skip to end",
+            "skippable": True,
+        }
+        return True
     return False

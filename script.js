@@ -4,17 +4,6 @@
  * This script manages all the client-side logic for the game. It communicates
  * with the server via a WebSocket connection to send player actions and receive
  * game state updates.
- *
- * Architecture:
- * - A single WebSocket (`socket`) handles all server communication.
- * - The `socket.onmessage` function is the central hub for receiving updates. It
- *   parses messages from the server and calls the appropriate rendering or
- *   state-update functions.
- * - Game state is stored in global variables (e.g., `myHand`, `myForest`, `playState`).
- * - Rendering functions (e.g., `renderHand`, `renderForest`) are responsible for
- *   updating the DOM to reflect the current game state.
- * - Event handlers (`handleHandClick`, `handleSlotClick`) capture user input and
- *   translate it into actions to be sent to the server.
  */
 const socket = new WebSocket('ws://' + window.location.host);
 let myRoom = '';
@@ -34,6 +23,7 @@ let targetPosition = null; // Saved dwelling target position
 let pendingAction = null; // Server's pending action data
 let actionSelectedCard = null; // Card index selected during action_play_dwelling
 let lastWinterLeft = 3; // Track winter cards remaining to detect draws
+let hasConnected = false;
 
 var sounds = {
     draw: new Audio('audio/draw.mp3'),
@@ -42,12 +32,11 @@ var sounds = {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── WEBSOCKET COMMUNICATION ───
-// This section handles the raw WebSocket events. `onopen` establishes the
-// connection, `onclose` handles disconnection, and `onmessage` is the main
-// dispatcher that processes all incoming data from the server.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 socket.onopen = function() {
+    hasConnected = true;
+    console.log('Connected to Forest Shuffle server.');
     if (pendingRoom) {
         socket.send(JSON.stringify({ type: 'join', room: pendingRoom, name: myName }));
         pendingRoom = null;
@@ -55,7 +44,9 @@ socket.onopen = function() {
 };
 
 socket.onclose = function() {
-    alert('Disconnected from server');
+    if (hasConnected && myRoom && myName) {
+        alert('Disconnected from server');
+    }
 };
 
 socket.onmessage = function(event) {
@@ -68,19 +59,18 @@ socket.onmessage = function(event) {
         document.getElementById('room-code-display').textContent = myRoom;
         document.getElementById('start-btn').style.display = isHost ? 'block' : 'none';
 
-        // Add expansion options for the host
         var startBtn = document.getElementById('start-btn');
         if (isHost) {
             if (!document.getElementById('expansion-options')) {
                 var expansionDiv = document.createElement('div');
                 expansionDiv.id = 'expansion-options';
-                expansionDiv.style.marginTop = '20px';
                 expansionDiv.innerHTML = `
                     <div class="section-label">Expansions</div>
-                    <label style="margin-right: 15px;"><input type="checkbox" id="exp-alpine"> Alpine</label>
-                    <label><input type="checkbox" id="exp-woodland"> Woodland</label>
+                    <div class="expansion-toggles">
+                        <label class="expansion-label"><input type="checkbox" id="exp-alpine"> Alpine</label>
+                        <label class="expansion-label"><input type="checkbox" id="exp-woodland"> Woodland</label>
+                    </div>
                 `;
-                // Insert before the start button
                 startBtn.parentNode.insertBefore(expansionDiv, startBtn);
             }
         }
@@ -91,20 +81,39 @@ socket.onmessage = function(event) {
         var count = data.players.length;
         var list = document.getElementById('player-list');
         list.innerHTML = '';
+
         data.players.forEach(function(name) {
             var li = document.createElement('li');
-            li.textContent = name + (name === data.host ? ' (host)' : '');
+            var nameSpan = document.createElement('span');
+            nameSpan.textContent = name;
+            li.appendChild(nameSpan);
+
+            if (name === data.host) {
+                var hostTag = document.createElement('span');
+                hostTag.className = 'player-tag-host';
+                hostTag.textContent = 'Host';
+                li.appendChild(hostTag);
+            }
             list.appendChild(li);
         });
-        if (isHost) {
-            var btn = document.getElementById('start-btn');
-            if (count >= 2) { btn.disabled = false; btn.textContent = 'Start Game'; }
-            else { btn.disabled = true; btn.textContent = 'Need at least 2 players'; }
+
+        // Update button state and text dynamically
+        var startBtn = document.getElementById('start-btn');
+        if (startBtn) {
+            startBtn.style.display = isHost ? 'block' : 'none';
+            if (count >= 2) {
+                startBtn.disabled = false;
+                startBtn.textContent = 'Start Game';
+            } else {
+                startBtn.disabled = true;
+                startBtn.textContent = 'Need at least 2 players';
+            }
         }
+
         var waitingEl = document.getElementById('waiting-text');
-        if (count >= 2 && !isHost) waitingEl.textContent = 'Waiting for host to start';
-        else if (count < 2) waitingEl.textContent = 'Waiting for players';
-        else if (isHost) waitingEl.textContent = '';
+        if (count >= 2 && !isHost) waitingEl.textContent = 'Waiting for host to start the game';
+        else if (count < 2) waitingEl.textContent = 'Waiting for more players to join...';
+        else if (isHost) waitingEl.textContent = 'Ready to launch';
     }
 
     if (data.type === 'game_started') {
@@ -131,7 +140,6 @@ socket.onmessage = function(event) {
 
     if (data.type === 'hand_update') {
         myHand = data.hand;
-        // Only reset play state if we're NOT in an action prompt flow
         if (!playState || !playState.startsWith('action_')) {
             resetPlayState();
         }
@@ -144,7 +152,7 @@ socket.onmessage = function(event) {
 
     if (data.type === 'forest_update') {
         if (data.player === myName) {
-            myForest = data.forest; // Update local cache
+            myForest = data.forest;
         }
         renderForest(data.player, data.forest);
     }
@@ -185,9 +193,6 @@ socket.onmessage = function(event) {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── LOBBY & ROOM MANAGEMENT ───
-// These functions are used on the initial join screen and in the lobby. They
-// handle creating and joining rooms, entering a player name, and starting the
-// game (for the host).
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function generateCode() {
@@ -224,6 +229,17 @@ function enterRoom(roomCode) {
         pendingRoom = roomCode;
 }
 
+function copyRoomCode() {
+    if (!myRoom) return;
+    navigator.clipboard.writeText(myRoom).then(function() {
+        var badge = document.getElementById('copy-badge');
+        if (badge) {
+            badge.textContent = '✓ Copied!';
+            setTimeout(function() { badge.textContent = '📋 Copy'; }, 2000);
+        }
+    });
+}
+
 function startGame() {
     const expansions = [];
     if (document.getElementById('exp-alpine') && document.getElementById('exp-alpine').checked) {
@@ -239,13 +255,17 @@ document.getElementById('roomInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') joinRoom();
 });
 
+function isBaseCard(card) {
+    if (!card || !card.type) return false;
+
+    if (Array.isArray(card.type)) {
+        return card.type.includes('tree') || card.type.includes('shrub');
+    }
+    return card.type === 'tree' || card.type === 'shrub';
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── ACTION BAR & TURN MANAGEMENT ───
-// The "Action Bar" is the sticky element at the top of the screen that displays
-// whose turn it is and what actions are available (e.g., "Draw Cards", "Cancel").
-// These functions update the action bar's text and buttons based on the current
-// game phase and player turn.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 var lastTurnData = null;
@@ -266,7 +286,6 @@ function updateActionBar(turnData) {
     if (cancelBtn) cancelBtn.style.display = 'none';
     if (skipBtn) skipBtn.style.display = 'none';
 
-    // If in a play flow, show play-state action bar instead
     if (playState) {
         updateActionBarForPlayState();
         return;
@@ -297,9 +316,6 @@ function updateActionBar(turnData) {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── GAME OVER & PLAY AGAIN ───
-// These functions handle the end of the game. They display the final scores in
-// an overlay and provide options for the host to start a new game or for players
-// to return to the lobby.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function showGameOver(data) {
@@ -310,7 +326,6 @@ function showGameOver(data) {
 
     winnerEl.textContent = data.winner + ' wins!';
 
-    // Sort scores descending
     var sorted = Object.entries(data.scores).sort(function(a, b) { return b[1] - a[1]; });
     scoresEl.innerHTML = '';
     sorted.forEach(function(entry) {
@@ -320,7 +335,6 @@ function showGameOver(data) {
         scoresEl.appendChild(row);
     });
 
-    // Only host can restart
     playAgainBtn.style.display = isHost ? 'block' : 'none';
     overlay.style.display = 'flex';
 }
@@ -339,10 +353,6 @@ function returnToLobby() {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── PLAYER ACTIONS & GAME FLOW ───
-// This is the heart of the client-side game logic. It includes functions for
-// drawing cards, handling the complex multi-step process of playing a card
-// (selecting the card, selecting a location, selecting payment), and responding
-// to special server-driven action prompts (e.g., "cave a card").
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function drawCards() { 
@@ -361,7 +371,6 @@ function handleRedrawOffer(data) {
 
     text.textContent = data.message || 'No trees in hand — you may redraw.';
 
-    // Show redraw / keep buttons
     var bar = text.parentElement;
 
     var redrawBtn = document.createElement('button');
@@ -395,7 +404,6 @@ function cleanupRedrawButtons() {
 
 function drawOne() { socket.send(JSON.stringify({ type: 'draw_one', room: myRoom })); playSound('draw'); }
 function drawFromDiscard(index) {
-    // If in action_select_discard mode, send as action response
     if (playState === 'action_select_discard') {
         sendActionResponse({ index: index });
         return;
@@ -418,12 +426,10 @@ function resetPlayState() {
 }
 
 function cancelPlay() {
-    // Can't cancel a pending action — must skip or complete
     if (playState && playState.startsWith('action_')) return;
     resetPlayState();
     renderHand();
     renderForest(myName, myForest);
-    // Restore normal action bar
     if (lastTurnData) updateActionBar(lastTurnData);
 }
 
@@ -440,11 +446,9 @@ function updateActionBarForPlayState() {
         return;
     }
 
-    // Hide draw buttons during play flow
     btnDeck.style.display = 'none';
     hintDiscard.style.display = 'none';
 
-    // Action prompt states
     if (playState.startsWith('action_')) {
         if (cancelBtn) cancelBtn.style.display = 'none';
         if (skipBtn && pendingAction && pendingAction.skippable) {
@@ -456,7 +460,6 @@ function updateActionBarForPlayState() {
         return;
     }
 
-    // Normal play states
     if (cancelBtn) cancelBtn.style.display = 'inline-block';
     if (skipBtn) skipBtn.style.display = 'none';
 
@@ -465,18 +468,12 @@ function updateActionBarForPlayState() {
         text.textContent = 'Select a tree slot for ' + card.name;
     } else if (playState === 'selecting_payment') {
         var card = myHand[selectedHandIndex];
-        var cardCost = card.type === 'tree' ? card.cost : card[targetPosition].cost;
+        var cardCost = isBaseCard(card) ? card.cost : card[targetPosition].cost;
         var remaining = cardCost - selectedPayment.length;
-        text.textContent = 'Discard ' + remaining + ' more card' + (remaining === 1 ? '' : 's') + ' to pay for ' + card.name;}
+        text.textContent = 'Discard ' + remaining + ' more card' + (remaining === 1 ? '' : 's') + ' to pay for ' + card.name;
+    }
 }
 
-// ───────── Action Prompt Handling ─────────
-// When the server needs the player to make a specific choice (e.g., choose a
-// card from hand to put in the cave), it sends an 'action_prompt'. This section
-// handles these prompts by setting the client's `playState` to a special mode
-// (e.g., 'action_select_hand'), which changes how clicks are interpreted until
-// the action is completed or skipped.
-// ----------------------------------
 function handleActionPrompt(data) {
     pendingAction = data;
 
@@ -502,7 +499,7 @@ function handleActionPrompt(data) {
     }
 
     renderHand();
-    renderDiscard(null); // re-render discard with current data
+    renderDiscard(null);
     renderForest(myName, myForest);
     updateActionBarForPlayState();
 }
@@ -527,30 +524,24 @@ function sendActionResponse(response) {
     renderForest(myName, myForest);
 }
 
-// Logic for clicking a card in your hand
 function handleHandClick(idx) {
     if (!isMyTurn) return;
 
-    // ── Action: select from hand (cave actions) ──
     if (playState === 'action_select_hand') {
         sendActionResponse({ index: idx });
         return;
     }
 
-    // ── Action: play a free dwelling (place_pawed etc.) ──
     if (playState === 'action_play_dwelling') {
-        // Check if card is eligible
         if (pendingAction && pendingAction.eligible && pendingAction.eligible.indexOf(idx) === -1) return;
         actionSelectedCard = idx;
         renderHand();
-        renderForest(myName, myForest); // Show placement slots
+        renderForest(myName, myForest);
         return;
     }
 
-    // ── Action: play a tree with cost (additional_tree) ──
     if (playState === 'action_play_tree') {
         if (actionSelectedCard === null) {
-            // Select the tree card
             if (pendingAction && pendingAction.eligible && pendingAction.eligible.indexOf(idx) === -1) return;
             var card = myHand[idx];
             if (card.cost === 0) {
@@ -563,7 +554,6 @@ function handleHandClick(idx) {
             updateActionBarForPlayState();
             return;
         } else {
-            // Payment selection
             if (idx === actionSelectedCard) return;
             var payIdx = selectedPayment.indexOf(idx);
             if (payIdx !== -1) selectedPayment.splice(payIdx, 1);
@@ -577,12 +567,11 @@ function handleHandClick(idx) {
         }
     }
 
-    // ── Action: play any card (mole) ──
     if (playState === 'action_play_any') {
         if (actionSelectedCard === null) {
             actionSelectedCard = idx;
             var card = myHand[idx];
-            if (card.type === 'tree') {
+            if (isBaseCard(card)) {
                 if (card.cost === 0) {
                     sendActionResponse({ play_type: 'tree', index: idx, payment: [] });
                     return;
@@ -591,7 +580,6 @@ function handleHandClick(idx) {
                 renderHand();
                 updateActionBarForPlayState();
             } else {
-                // Dwelling — need location
                 targetTreeIndex = null;
                 targetPosition = null;
                 renderHand();
@@ -599,18 +587,16 @@ function handleHandClick(idx) {
             }
             return;
         }
-        // In payment mode for mole
-        if (targetPosition !== null || myHand[actionSelectedCard].type === 'tree') {
-            // Payment selection
+        if (targetPosition !== null || isBaseCard(myHand[actionSelectedCard])) {
             if (idx === actionSelectedCard) return;
             var payIdx = selectedPayment.indexOf(idx);
             if (payIdx !== -1) selectedPayment.splice(payIdx, 1);
             else selectedPayment.push(idx);
             renderHand();
             var card = myHand[actionSelectedCard];
-            var cost = card.type === 'tree' ? card.cost : card[targetPosition].cost;
+            var cost = isBaseCard(card) ? card.cost : card[targetPosition].cost;
             if (selectedPayment.length >= cost) {
-                if (card.type === 'tree') {
+                if (isBaseCard(card)) {
                     sendActionResponse({ play_type: 'tree', index: actionSelectedCard, payment: selectedPayment });
                 } else {
                     sendActionResponse({ play_type: 'dwelling', index: actionSelectedCard, tree_index: targetTreeIndex, position: targetPosition, payment: selectedPayment });
@@ -621,12 +607,9 @@ function handleHandClick(idx) {
         return;
     }
 
-    // ── Normal play flow ──
     if (currentPhase !== 'main_game') return;
 
-    // If we're in payment selection mode, toggle this card as payment
     if (playState === 'selecting_payment') {
-        // Can't select the card being played as payment
         if (idx === selectedHandIndex) return;
 
         var payIdx = selectedPayment.indexOf(idx);
@@ -639,9 +622,8 @@ function handleHandClick(idx) {
         renderHand();
         updateActionBarForPlayState();
 
-        // Auto-fire when enough payment cards selected
         var card = myHand[selectedHandIndex];
-        var cardCost = card.type === 'tree' ? card.cost : card[targetPosition].cost;
+        var cardCost = isBaseCard(card) ? card.cost : card[targetPosition].cost;
 
         if (selectedPayment.length >= cardCost) {
             confirmPlay();
@@ -649,26 +631,22 @@ function handleHandClick(idx) {
         return;
     }
 
-    // Cancel any active play state if clicking a new card
     if (playState) {
         resetPlayState();
     }
 
     var card = myHand[idx];
 
-    if (card.type === 'tree') {
+    if (isBaseCard(card)) {
         if (card.cost === 0) {
-            // Cost 0 tree — play immediately
             socket.send(JSON.stringify({ type: 'play_card', room: myRoom, index: idx, payment: [] }));
         } else {
-            // Tree with cost — enter payment selection
             selectedHandIndex = idx;
             playState = 'selecting_payment';
             renderHand();
             updateActionBarForPlayState();
         }
     } else {
-        // Dwelling — select location first
         selectedHandIndex = idx;
         playState = 'selecting_location';
         renderHand();
@@ -677,24 +655,20 @@ function handleHandClick(idx) {
     }
 }
 
-// Logic for clicking a slot on a tree
 function handleSlotClick(treeIndex, position) {
     if (!isMyTurn) return;
 
-    // ── Action: place free dwelling ──
     if (playState === 'action_play_dwelling' && actionSelectedCard !== null) {
         sendActionResponse({ card_index: actionSelectedCard, tree_index: treeIndex, position: position });
         return;
     }
 
-    // ── Action: select tree (for card_above_tree step 2) ──
     if (playState === 'action_select_tree') {
         sendActionResponse({ tree_index: treeIndex });
         return;
     }
 
-    // ── Action: play any (mole) — dwelling location selection ──
-    if (playState === 'action_play_any' && actionSelectedCard !== null && myHand[actionSelectedCard].type !== 'tree') {
+    if (playState === 'action_play_any' && actionSelectedCard !== null && !isBaseCard(myHand[actionSelectedCard])) {
         targetTreeIndex = treeIndex;
         targetPosition = position;
         var card = myHand[actionSelectedCard];
@@ -710,13 +684,11 @@ function handleSlotClick(treeIndex, position) {
         return;
     }
 
-    // ── Normal dwelling placement ──
     if (playState !== 'selecting_location' || selectedHandIndex === null) return;
     if (currentPhase !== 'main_game') return;
 
     var card = myHand[selectedHandIndex];
-
-    var cardCost = card.type === 'tree' ? card.cost : card[position].cost;
+    var cardCost = isBaseCard(card) ? card.cost : card[position].cost;
 
     if (cardCost === 0) {
         socket.send(JSON.stringify({
@@ -743,7 +715,7 @@ function handleSlotClick(treeIndex, position) {
 function confirmPlay() {
     var card = myHand[selectedHandIndex];
 
-    if (card.type === 'tree') {
+    if (isBaseCard(card)) {
         socket.send(JSON.stringify({
             type: 'play_card',
             room: myRoom,
@@ -769,10 +741,6 @@ function confirmPlay() {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── UI & RENDERING ───
-// These functions are responsible for drawing and updating the game elements on
-// the screen. They take data from the server (or local state) and generate the
-// corresponding HTML. This includes rendering the player's hand, the discard pile,
-// each player's forest, and the main game board structure.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 var cardPreviewEl = null;
@@ -798,11 +766,9 @@ function positionPreview(e) {
     var pw = cardPreviewEl.offsetWidth || 280;
     var ph = cardPreviewEl.offsetHeight || Math.round(pw * 140 / 93);
     var margin = 12;
-    // Center horizontally on cursor
     var x = e.clientX - pw / 2;
     if (x < margin) x = margin;
     if (x + pw > window.innerWidth - margin) x = window.innerWidth - pw - margin;
-    // Place above cursor; if not enough room, place below
     var y = e.clientY - ph - margin;
     if (y < margin) y = e.clientY + margin;
     cardPreviewEl.style.left = x + 'px';
@@ -817,11 +783,6 @@ function addPreviewListeners(imgEl) {
     imgEl.addEventListener('mousemove', moveCardPreview);
 }
 
-/**
- * Determines the correct image path for a card, accounting for expansions.
- * @param {object} card The card object from the server.
- * @returns {string} The full path to the card's image.
- */
 function getCardImagePath(card) {
     let folder = 'cards';
     if (card.expansion === 'alpine') {
@@ -831,8 +792,6 @@ function getCardImagePath(card) {
     }
     return `images/${folder}/${card.image}.jpg`;
 }
-
-// ───────── Rendering ─────────
 
 function updateScores(scores) {
     for (var name in scores) {
@@ -857,7 +816,6 @@ function renderHand() {
         var img = document.createElement('img');
         img.className = 'hand-card';
 
-        // Action prompt highlighting
         if (playState === 'action_select_hand') {
             img.className += ' action-selectable';
         } else if (playState === 'action_play_dwelling') {
@@ -892,7 +850,6 @@ function renderHand() {
             } else if (actionSelectedCard !== null) {
                 img.className += ' payable';
             }
-        // Normal play states
         } else if (selectedHandIndex === idx) {
             img.className += ' selected';
         } else if (playState === 'selecting_payment') {
@@ -912,7 +869,6 @@ function renderHand() {
     });
 }
 
-// Store last discard data for re-renders
 var lastDiscardData = null;
 
 function renderDiscard(cards) {
@@ -944,7 +900,6 @@ function renderDiscard(cards) {
     }
 }
 
-// Fix this function to take the right car image
 function renderForest(playerName, cards) {
     var el = document.getElementById('forest-' + playerName);
     if (!el) return;
@@ -959,7 +914,6 @@ function renderForest(playerName, cards) {
             var treeContainer = document.createElement('div');
             treeContainer.className = 'tree-container';
 
-            // Base Tree
             var treeImg = document.createElement('img');
             treeImg.className = 'forest-card tree-base';
             treeImg.src = getCardImagePath(card);
@@ -968,7 +922,6 @@ function renderForest(playerName, cards) {
             addPreviewListeners(treeImg);
             treeContainer.appendChild(treeImg);
 
-            // Stash badge (mushroom card_above_tree)
             if (card.stashed && card.stashed > 0) {
                 var badge = document.createElement('div');
                 badge.className = 'stash-badge';
@@ -977,7 +930,6 @@ function renderForest(playerName, cards) {
                 treeContainer.appendChild(badge);
             }
 
-            // Attached Dwellings
             if (card.attachments) {
                 ['top', 'bottom', 'left', 'right'].forEach(function(pos) {
                     var occupants = card.attachments[pos] || [];
@@ -988,9 +940,8 @@ function renderForest(playerName, cards) {
                         dwImg.alt = dw.name;
                         dwImg.title = dw.name + ' (' + dw.points + ' pts)';
 
-                        // Visually fan out stacked cards
                         if (stackIdx > 0) {
-                            var offset = stackIdx * 25; // Shift by 25px per stacked card
+                            var offset = stackIdx * 25;
                             if (pos === 'left') dwImg.style.transform = 'translate(-' + offset + 'px, 0)';
                             if (pos === 'right') dwImg.style.transform = 'translate(' + offset + 'px, 0)';
                             if (pos === 'bottom') dwImg.style.transform = 'translate(0, ' + offset + 'px)';
@@ -1003,7 +954,6 @@ function renderForest(playerName, cards) {
                 });
             }
 
-            // Determine if we should show placement slots
             var showSlots = false;
             var slotSelectedCard = null;
 
@@ -1015,34 +965,36 @@ function renderForest(playerName, cards) {
                     showSlots = true;
                     slotSelectedCard = myHand[actionSelectedCard];
                 } else if (playState === 'action_select_tree') {
-                    // card_above_tree step 2: just show all trees as clickable
                     var treeBtn = document.createElement('div');
                     treeBtn.className = 'dwelling-slot slot-stash';
                     treeBtn.title = 'Stash card here';
                     treeBtn.onclick = function() { handleSlotClick(treeIndex, 'stash'); };
                     treeContainer.appendChild(treeBtn);
-                } else if (playState === 'action_play_any' && actionSelectedCard !== null && myHand[actionSelectedCard] && myHand[actionSelectedCard].type !== 'tree') {
+                } else if (playState === 'action_play_any' && actionSelectedCard !== null && myHand[actionSelectedCard] && !isBaseCard(myHand[actionSelectedCard])) {
                     showSlots = true;
                     slotSelectedCard = myHand[actionSelectedCard];
                 }
             }
 
-            // Placement Slots with Sharing Logic
             if (showSlots && slotSelectedCard) {
                 var validPositions = [];
                 if (slotSelectedCard.type === 'lr') validPositions = ['left', 'right'];
                 else if (slotSelectedCard.type === 'tb') validPositions = ['top', 'bottom'];
                 else validPositions = ['top', 'bottom', 'left', 'right'];
 
-                // Filter by bonus type (e.g. only show slots where side is "pawed")
                 var filterType = (playState === 'action_play_dwelling' && pendingAction) ? pendingAction.filter_type : null;
+                var filterTypes = (playState === 'action_play_dwelling' && pendingAction) ? (pendingAction.filter_types || pendingAction.remaining_types) : null;
 
                 validPositions.forEach(function(pos) {
-                    // Skip slots where side type doesn't match the bonus filter
-                    if (filterType && slotSelectedCard[pos]) {
+                    if (slotSelectedCard[pos]) {
                         var sideType = slotSelectedCard[pos].type;
-                        if (sideType !== filterType && !(Array.isArray(sideType) && sideType.indexOf(filterType) !== -1)) {
-                            return; // skip this position
+                        var typesToCheck = Array.isArray(sideType) ? sideType : [sideType];
+
+                        if (filterType && typesToCheck.indexOf(filterType) === -1) {
+                            return;
+                        }
+                        if (filterTypes && !filterTypes.some(function(t) { return typesToCheck.indexOf(t) !== -1; })) {
+                            return;
                         }
                     }
 
@@ -1068,7 +1020,6 @@ function renderForest(playerName, cards) {
                         slotBtn.title = "Play here";
                         slotBtn.onclick = function() { handleSlotClick(treeIndex, pos); };
 
-                        // Show card preview cropped to the relevant side
                         var previewImg = document.createElement('img');
                         previewImg.src = getCardImagePath(slotSelectedCard);
                         previewImg.className = 'slot-preview-img preview-' + pos;
@@ -1086,7 +1037,6 @@ function renderForest(playerName, cards) {
                 });
             }
 
-            // Show pending dwelling during payment selection (ghost preview)
             if (playerName === myName && isMyTurn) {
                 var pendingCard = null;
                 var pendingPos = null;
@@ -1096,7 +1046,7 @@ function renderForest(playerName, cards) {
                     pendingPos = targetPosition;
                 } else if (playState === 'action_play_any' && actionSelectedCard !== null &&
                            targetTreeIndex === treeIndex && targetPosition &&
-                           myHand[actionSelectedCard] && myHand[actionSelectedCard].type !== 'tree') {
+                           myHand[actionSelectedCard] && !isBaseCard(myHand[actionSelectedCard])) {
                     pendingCard = myHand[actionSelectedCard];
                     pendingPos = targetPosition;
                 }
@@ -1119,7 +1069,6 @@ function renderForest(playerName, cards) {
                 }
             }
 
-            // Dynamically grow vertical margins when top/bottom dwellings are attached
             var topCount = (card.attachments && card.attachments.top) ? card.attachments.top.length : 0;
             var bottomCount = (card.attachments && card.attachments.bottom) ? card.attachments.bottom.length : 0;
             if (topCount > 0) {
@@ -1140,40 +1089,40 @@ function renderGameBoard(playerList) {
 
     var topSection = document.createElement('div');
     topSection.className = 'shared-top';
-    var topHTML = '<div class="shared-top-row">';
 
-    // Left panel: winter counter + scoreboard
-    topHTML += '<div class="info-panel" style="display:flex;flex-direction:column;gap:8px;min-width:120px;align-self:flex-start;">';
-    topHTML += '<div class="winter-display" id="winter-counter" style="font-size:1.2em;font-weight:bold;padding:6px 10px;background:rgba(255,255,255,0.1);border-radius:6px;text-align:center;">❄ <span id="winter-count">3</span>/3</div>';
-    topHTML += '<div class="scoreboard" id="scoreboard" style="display:flex;flex-direction:column;gap:2px;font-size:0.85em;">';
-    var ordered = [myName, ...playerList.filter(function(n) { return n !== myName; })];
-    ordered.forEach(function(name) {
-        var isYou = name === myName;
-        topHTML += '<div class="scoreboard-row' + (isYou ? ' is-you' : '') + '" style="display:flex;justify-content:space-between;gap:12px;padding:3px 8px;border-radius:4px;' + (isYou ? 'background:rgba(255,255,255,0.08);' : '') + '">';
-        topHTML += '<span class="scoreboard-name" style="opacity:0.8;">' + name + (isYou ? ' (you)' : '') + '</span>';
-        topHTML += '<span class="scoreboard-score" id="scoreboard-score-' + name + '" style="font-weight:bold;">0</span>';
-        topHTML += '</div>';
-    });
-    topHTML += '</div>';
+    var topHTML = '';
+
+    // 1. Top row info bar (top left: winter counter + deck count remaining)
+    topHTML += '<div class="shared-status-bar">';
+    topHTML += '<div class="winter-display" id="winter-counter">❄ <span id="winter-count">3</span>/3</div>';
+    topHTML += '<div class="deck-count-badge" id="deck-count">Cards remaining: 0</div>';
     topHTML += '</div>';
 
-    // Deck
+    // 2. Play row underneath: Draw pile + 9 Discard Slots side-by-side
+    topHTML += '<div class="shared-top-row">';
+    
+    // Draw pile
     topHTML += '<div class="deck-area">';
-    topHTML += '<img class="deck-card" src="images/cards/seedling.jpg" alt="Deck">';
-    topHTML += '<br><span class="deck-label" id="deck-count">Deck</span>';
+    topHTML += '<img class="deck-card" src="images/cards/seedling.jpg" alt="Deck" onclick="drawOne()">';
+    topHTML += '<span class="deck-label">Deck</span>';
     topHTML += '</div>';
 
-    // Discard
+    // Discard clearing (9 Slots)
     topHTML += '<div class="discard-area">';
     topHTML += '<div class="discard-slots" id="discard-slots">';
     for (var i = 0; i < 9; i++) {
         topHTML += '<div class="discard-slot"></div>';
     }
     topHTML += '</div>';
-    topHTML += '</div></div>';
+    topHTML += '</div>';
+
+    topHTML += '</div>'; // End shared-top-row
+
     topSection.innerHTML = topHTML;
     board.appendChild(topSection);
 
+    // Player Forests
+    var ordered = [myName, ...playerList.filter(function(n) { return n !== myName; })];
     ordered.forEach(function(name) {
         var isYou = name === myName;
         var section = document.createElement('div');
@@ -1193,8 +1142,6 @@ function renderGameBoard(playerList) {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ─── MISCELLANEOUS UI & SOUNDS ───
-// Helper functions for showing UI feedback like the "Winter is Coming" banner
-// and for playing simple sound effects.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 function showWinterBanner(winterCount) {
@@ -1215,12 +1162,10 @@ function showWinterBanner(winterCount) {
     }, 3000);
 }
 
-
-// Sounds //
 function playSound(name) {
     var s = sounds[name];
     if (s) {
         s.currentTime = 0;
-        s.play().catch(function() {}); // catch autoplay policy errors
+        s.play().catch(function() {});
     }
 }

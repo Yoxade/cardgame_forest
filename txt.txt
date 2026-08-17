@@ -1,12 +1,16 @@
-1. Add the scoring of all the cards
-    per_alps
-    per_different_bird
-    per pawed and lizard
-    per cave
+1. Logic and scoring
+    
+2. Improve UI
+   in game screen: size of hand cards
+   in game screen: score next to discard pile
 
-    if on shrub
-    factorial_plant
-    per birch and oak
-    per woodland
-    alone on shrub or tree
-2. 
+3. Bugs
+   bonus only if ALL conditions met, not just one
+
+4. Improve folder structure
+
+5. Upload to Azure and soelaasstudios
+
+open docker
+docker build
+docker run -p 8000:8000 --rm --name forest-game cardgameforest:latest

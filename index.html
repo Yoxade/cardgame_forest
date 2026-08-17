@@ -8,11 +8,12 @@
 </head>
 <body>
     <div class="container">
+        <!-- JOIN SCREEN -->
         <div id="join-screen">
             <div class="title">Forest Shuffle</div>
 
-            <div class="section-label">Your name</div>
-            <input type="text" id="nameInput" placeholder="Enter your name" maxlength="16">
+            <div class="section-label">Your Name</div>
+            <input type="text" id="nameInput" placeholder="Enter your name" maxlength="16" autocomplete="off">
 
             <div class="divider"></div>
 
@@ -22,24 +23,28 @@
             <div class="divider"></div>
 
             <div class="section-label">Join an existing game</div>
-            <input type="text" id="roomInput" placeholder="Enter room code" maxlength="5" oninput="this.value = this.value.toUpperCase()">
+            <input type="text" id="roomInput" placeholder="ENTER ROOM CODE" maxlength="5" oninput="this.value = this.value.toUpperCase()" autocomplete="off">
             <button class="btn btn-join" onclick="joinRoom()">Join Room</button>
         </div>
 
+        <!-- LOBBY SCREEN -->
         <div id="lobby-screen" style="display: none;">
             <div class="title">Forest Shuffle</div>
-            <div class="section-label">Room Code</div>
+            <div class="section-label" style="text-align:center;">Room Code</div>
             <div class="room-code-display" id="room-code-display"></div>
             <div class="room-code-hint">Share this code with other players</div>
+            
             <div class="divider"></div>
-            <div class="section-label">Players</div>
+            
+            <div class="section-label">Players in Lobby</div>
             <ul class="player-list" id="player-list"></ul>
             <div class="waiting" id="waiting-text">Waiting for players</div>
+            
             <button class="btn btn-create btn-start" id="start-btn" onclick="startGame()" disabled>Need at least 2 players</button>
         </div>
-
     </div>
 
+    <!-- IN-GAME SCREEN -->
     <div id="game-screen" style="display: none;">
         <div class="action-bar" id="action-bar">
             <span class="action-text" id="action-text">Waiting...</span>
@@ -50,8 +55,7 @@
             <button class="action-btn skip-btn" id="btn-skip-action" onclick="skipPendingAction()" style="display:none;">Skip</button>
         </div>
 
-        <div class="game-board" id="game-board">
-        </div>
+        <div class="game-board" id="game-board"></div>
 
         <div class="hand-tray" id="hand-tray">
             <span class="hand-label"></span>

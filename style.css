@@ -1,136 +1,446 @@
-body {
-    font-family: Arial, sans-serif;
-    background-color: #2e4a35;
-    color: white;
-    margin: 0;
-    padding: 0;
+/* ==========================================================================
+   THEME VARIABLES & BASE
+   ========================================================================== */
+:root {
+    --forest-bg: #1c3222;
+    --forest-surface: #16271a;
+    --forest-card: #203a27;
+    --forest-green: #388e3c;
+    --forest-light: #81c784;
+    --accent-gold: #ffb74d;
+    --accent-blue: #29b6f6;
+    --accent-red: #e53935;
+    --text-primary: #ffffff;
+    --text-muted: #a5d6a7;
+    --border-subtle: rgba(255, 255, 255, 0.15);
+
+    /* 1:1.55 Ratio: Width = 130px, Height = 201.5px */
+    --card-w: 130px;
+    --card-h: 201.5px;
 }
 
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: var(--forest-bg);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+/* ==========================================================================
+   PRE-GAME CONTAINER & SCREENS
+   ========================================================================== */
 .container {
-    max-width: 400px;
-    margin: 50px auto;
-    background: #1e3323;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    max-width: 420px;
+    margin: 40px auto;
+    background: var(--forest-surface);
+    padding: 28px 24px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    border: 1px solid var(--border-subtle);
     text-align: center;
+    box-sizing: border-box;
 }
 
 .title {
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 20px;
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0 0 16px 0;
+    letter-spacing: 0.5px;
+    color: #fff;
 }
 
 .section-label {
-    font-size: 14px;
-    color: #aaa;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     margin-bottom: 8px;
+    text-align: left;
 }
 
-input {
-    width: 90%;
-    padding: 10px;
-    margin-bottom: 10px;
-    border-radius: 4px;
-    border: 1px solid #555;
-    background: #111;
-    color: white;
+input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+input[type="text"]:focus {
+    border-color: var(--forest-light);
+}
+
+#roomInput {
+    text-align: center;
+    font-weight: bold;
+    letter-spacing: 3px;
+    font-size: 16px;
 }
 
 .btn {
-    width: 95%;
-    padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
-    font-weight: bold;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: background-color 0.2s, transform 0.1s;
+    display: inline-block;
 }
 
-.btn-create { background-color: #4CAF50; color: white; }
-.btn-join { background-color: #2196F3; color: white; }
-.btn:disabled { background-color: #555; cursor: not-allowed; }
-.divider { height: 1px; background: #444; margin: 20px 0; }
+.btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
 
-.room-code-display { font-size: 32px; letter-spacing: 5px; font-weight: bold; color: #ffeb3b; }
-.player-list { list-style: none; padding: 0; margin: 10px 0; text-align: left; }
-.player-list li { background: #335533; margin-bottom: 5px; padding: 8px; border-radius: 4px; }
+.btn-create {
+    background-color: var(--forest-green);
+    color: #fff;
+}
+.btn-create:hover:not(:disabled) {
+    background-color: #2e7d32;
+}
 
+.btn-join {
+    background-color: #0288d1;
+    color: #fff;
+}
+.btn-join:hover:not(:disabled) {
+    background-color: #0277bd;
+}
+
+.btn:disabled {
+    background-color: #444;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 20px 0;
+}
+
+/* Lobby elements */
+.room-code-display {
+    font-size: 32px;
+    letter-spacing: 6px;
+    font-weight: 800;
+    color: var(--accent-gold);
+    margin: 6px 0;
+}
+
+.room-code-hint {
+    font-size: 12px;
+    color: #ccc;
+    margin-bottom: 12px;
+}
+
+.player-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 16px 0;
+    text-align: left;
+}
+
+.player-list li {
+    background: var(--forest-card);
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 6px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.waiting {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-style: italic;
+    margin: 12px 0;
+}
+
+#expansion-options {
+    text-align: left;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+#expansion-options label {
+    cursor: pointer;
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   IN-GAME ACTION BAR & BOARD
+   ========================================================================== */
 .action-bar {
-    background: #111;
-    padding: 15px;
+    background: rgba(15, 25, 18, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 12px 20px;
     text-align: center;
     position: sticky;
     top: 0;
     z-index: 100;
-    border-bottom: 2px solid #4CAF50;
+    border-bottom: 2px solid var(--forest-green);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.action-text {
+    font-size: 15px;
+    font-weight: 600;
+    vertical-align: middle;
 }
 
 .action-btn {
-    padding: 8px 16px; background: #4CAF50; border: none; border-radius: 4px; color: white; cursor: pointer; margin: 0 10px;
+    padding: 8px 16px;
+    background: var(--forest-green);
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0 6px;
+    font-size: 13px;
+    vertical-align: middle;
+    transition: background 0.2s;
 }
 
-.hand-tray {
-    position: fixed;
-    bottom: 0;
-    width: 100%;
-    background: rgba(17, 17, 17, 0.9);
-    padding: 15px;
-    text-align: center;
-    border-top: 2px solid #4CAF50;
-    z-index: 50;
+.action-btn:hover {
+    background: #2e7d32;
 }
 
+.cancel-btn {
+    background: var(--accent-red) !important;
+}
+.cancel-btn:hover {
+    background: #c62828 !important;
+}
+
+.skip-btn {
+    background: var(--accent-gold) !important;
+    color: #111 !important;
+}
+.skip-btn:hover {
+    background: #ffa726 !important;
+}
+
+.action-hint {
+    font-size: 13px;
+    color: #ddd;
+    margin: 0 8px;
+}
+
+/* ==========================================================================
+   GAME BOARD, SHARED DECK, DISCARD
+   ========================================================================== */
 .game-board {
-    padding-bottom: 280px;
+    padding: 20px 20px 280px 20px;
     position: relative;
     z-index: 1;
+    max-width: 95vw;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
 }
 
-.hand-cards { display: flex; justify-content: center; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
-.hand-card, .forest-card, .deck-card { width: 140px; border-radius: 6px; cursor: pointer; transition: transform 0.2s; }
-.hand-card:hover { transform: translateY(-10px); }
-
-/* --- Card Selection & Payment Logic --- */
-
-/* Highlight the card being played */
-.hand-card.selected {
-    border: 3px solid #ffaa00;
-    transform: translateY(-15px);
-    box-shadow: 0 4px 12px rgba(255, 170, 0, 0.6);
+.shared-top {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-subtle);
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 24px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
-/* Cards selected as cost payment */
-.hand-card.payment-selected {
-    border: 3px solid #e53935;
-    transform: translateY(-15px);
-    box-shadow: 0 4px 12px rgba(229, 57, 53, 0.6);
-    opacity: 0.7;
+/* Status row: Winter counter & cards remaining at top-left */
+.shared-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+    justify-content: flex-start;
 }
 
-/* Candidate cards during payment selection */
-.hand-card.payable {
-    border: 2px dashed rgba(229, 57, 53, 0.5);
+.winter-display,
+.deck-count-badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    color: #e3f2fd;
+}
+
+.winter-display {
+    color: #90caf9;
+}
+
+/* Play row containing Deck and Discard Slots side-by-side */
+.shared-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+}
+
+.deck-area {
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.deck-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: block;
+}
+
+/* Discard area centered */
+.discard-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Card dimensions with strict 1:1.55 aspect ratio */
+.hand-card, .forest-card, .deck-card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border-radius: 6px;
+    box-sizing: border-box;
+    object-fit: cover;
+}
+
+.deck-card {
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+.deck-card:hover {
+    transform: translateY(-2px);
+}
+
+/* 9 Discard Slots centered */
+.discard-slots {
+    display: grid;
+    grid-template-columns: repeat(9, var(--card-w));
+    gap: 8px;
+    justify-content: center;
+    justify-items: center;
+}
+
+/* Fallback grid (5 top, 4 bottom) when viewport is narrower */
+@media (max-width: 1650px) {
+    .discard-slots {
+        grid-template-columns: repeat(5, var(--card-w));
+    }
+}
+
+.discard-slot {
+    width: var(--card-w);
+    height: var(--card-h);
+    border: 2px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.discard-slot.has-card {
+    border: none;
     cursor: pointer;
 }
-.hand-card.payable:hover {
-    border-color: #e53935;
-    box-shadow: 0 2px 8px rgba(229, 57, 53, 0.4);
+
+.discard-slot.has-card img {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    display: block;
+    object-fit: cover;
+    transition: transform 0.15s ease;
+}
+.discard-slot.has-card img:hover {
+    transform: scale(1.02);
 }
 
-/* Cancel button in action bar */
-.cancel-btn {
-    background: #e53935 !important;
-    margin-left: 10px;
+.discard-slot.action-selectable-slot {
+    border: 2px solid var(--forest-light) !important;
+}
+.discard-slot.action-selectable-slot:hover {
+    box-shadow: 0 0 10px var(--forest-light);
+}
+
+/* ==========================================================================
+   PLAYER FORESTS & DWELLINGS
+   ========================================================================== */
+.player-section {
+    margin-bottom: 24px;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+}
+
+.player-section.is-you {
+    border-color: rgba(129, 199, 132, 0.4);
+    background: rgba(46, 125, 50, 0.1);
+}
+
+.player-header {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 6px;
+}
+
+.you-tag {
+    color: var(--forest-light);
+    font-size: 13px;
+}
+
+.player-score {
+    float: right;
+    color: var(--accent-gold);
+}
+
+.player-cave {
+    float: right;
+    color: var(--accent-blue);
+    margin-right: 15px;
+}
+
+.forest-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    min-height: 210px;
 }
 
 .tree-container {
     position: relative;
     display: inline-block;
-    width: 140px;
-    height: 210px;
+    width: var(--card-w);
+    height: var(--card-h);
     margin: 100px 65px;
     vertical-align: middle;
+    flex-shrink: 0;
 }
 
 .tree-base {
@@ -148,30 +458,27 @@ input {
     height: 100%;
 }
 
-/* Shift dwellings by exactly 50% so inner half is hidden by the tree */
 .dwelling-top    { top: -50%;    left: 0; }
 .dwelling-bottom { bottom: -50%; left: 0; }
 .dwelling-left   { left: -50%;   top: 0; }
 .dwelling-right  { right: -50%;  top: 0; }
 
-/* Base style for the clickable slots */
 .dwelling-slot {
     position: absolute;
     background-color: rgba(255, 255, 255, 0.4);
-    border: 3px dashed #333;
-    border-radius: 8px;
+    border: 2px dashed #ffffff;
+    border-radius: 6px;
     cursor: pointer;
     z-index: 3;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
     overflow: hidden;
 }
 
 .dwelling-slot:hover {
-    background-color: rgba(255, 170, 0, 0.7);
-    border-color: #ffaa00;
+    background-color: rgba(255, 183, 77, 0.7);
+    border-color: var(--accent-gold);
 }
 
-/* Card preview inside placement slots */
 .slot-preview-img {
     width: 100%;
     height: 100%;
@@ -188,119 +495,205 @@ input {
     opacity: 1;
 }
 
-/* Pending dwelling placement (during payment selection) */
 .dwelling-pending {
-    opacity: 0.45;
+    opacity: 0.5;
     pointer-events: none;
-    filter: brightness(1.4);
+    filter: brightness(1.3);
 }
 
-/* Size and positions for clickable placeholder slots */
 .slot-top    { top: -25%;    left: 10%;  width: 80%; height: 25%; }
 .slot-bottom { bottom: -25%; left: 10%;  width: 80%; height: 25%; }
 .slot-left   { left: -25%;   top: 10%;   width: 25%; height: 80%; }
 .slot-right  { right: -25%;  top: 10%;   width: 25%; height: 80%; }
 
-/* --- Discard & Board Layout --- */
-.shared-top { background: rgba(0,0,0,0.3); padding: 15px; margin-bottom: 20px; text-align: center;}
-.shared-top-row { display: flex; justify-content: center; gap: 40px; align-items: center; }
-.winter-counter { font-size: 18px; font-weight: bold; color: #90caf9; align-self: center; white-space: nowrap; }
-.discard-slots { display: flex; gap: 10px; }
-.discard-slot { width: 140px; height: 196px; border: 2px dashed #666; border-radius: 6px; }
-.discard-slot.has-card { border: none; cursor: pointer; }
-.discard-slot.has-card img { width: 100%; height: 100%; border-radius: 6px; }
-.player-section { margin-bottom: 30px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; }
-.player-header { font-size: 18px; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #555; padding-bottom: 5px; }
-.you-tag { color: #4CAF50; margin-left: 10px; font-size: 14px; }
-.player-score { float: right; color: #ffeb3b; }
-
-/* --- Cave count display --- */
-.player-cave { float: right; color: #90caf9; margin-right: 15px; font-size: 14px; }
-
-/* --- Skip button for pending actions --- */
-.skip-btn { background: #ff9800 !important; margin-left: 10px; }
-
-/* --- Action-selectable cards --- */
-.hand-card.action-selectable {
-    border: 2px solid #4CAF50;
-    cursor: pointer;
-}
-.hand-card.action-selectable:hover {
-    border-color: #81C784;
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.6);
-    transform: translateY(-10px);
-}
-.hand-card.dimmed {
-    opacity: 0.3;
-    cursor: default;
-}
-.discard-slot.action-selectable-slot {
-    border-color: #4CAF50 !important;
-    border-style: solid !important;
-}
-.discard-slot.action-selectable-slot:hover {
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.6);
-}
-
-/* --- Stash badge on trees --- */
-.stash-badge {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    background: #ff9800;
-    color: white;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 2px 6px;
-    border-radius: 10px;
-    z-index: 5;
-}
-
-/* --- Select-tree slot for card_above_tree --- */
 .slot-stash {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(255, 152, 0, 0.3);
-    border: 3px dashed #ff9800;
-    border-radius: 8px;
+    background-color: rgba(255, 183, 77, 0.3);
+    border: 3px dashed var(--accent-gold);
+    border-radius: 6px;
     cursor: pointer;
     z-index: 3;
-    transition: all 0.2s;
 }
 .slot-stash:hover {
-    background-color: rgba(255, 152, 0, 0.6);
-    border-color: #ffb74d;
+    background-color: rgba(255, 183, 77, 0.6);
 }
 
-/* --- Game Over Overlay --- */
+.stash-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--accent-gold);
+    color: #111;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+/* ==========================================================================
+   HAND TRAY & SELECTION
+   ========================================================================== */
+.hand-tray {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(15, 25, 18, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 12px 0 16px 0;
+    text-align: center;
+    border-top: 2px solid var(--forest-green);
+    z-index: 50;
+    box-sizing: border-box;
+}
+
+.hand-cards {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 12px 10px 12px;
+}
+
+.hand-card {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+}
+
+.hand-card:hover {
+    transform: translateY(-8px);
+}
+
+.hand-card.selected {
+    border: 3px solid var(--accent-gold);
+    transform: translateY(-14px);
+    box-shadow: 0 6px 16px rgba(255, 183, 77, 0.5);
+}
+
+.hand-card.payment-selected {
+    border: 3px solid var(--accent-red);
+    transform: translateY(-14px);
+    box-shadow: 0 6px 16px rgba(229, 57, 53, 0.5);
+    opacity: 0.75;
+}
+
+.hand-card.payable {
+    border: 2px dashed rgba(229, 57, 53, 0.6);
+    cursor: pointer;
+}
+.hand-card.payable:hover {
+    border-color: var(--accent-red);
+    box-shadow: 0 2px 8px rgba(229, 57, 53, 0.4);
+}
+
+.hand-card.action-selectable {
+    border: 2px solid var(--forest-light);
+}
+.hand-card.action-selectable:hover {
+    border-color: #fff;
+    box-shadow: 0 4px 12px rgba(129, 199, 132, 0.6);
+    transform: translateY(-8px);
+}
+
+.hand-card.dimmed {
+    opacity: 0.3;
+    cursor: default;
+}
+
+/* ==========================================================================
+   PREVIEWS, BANNERS & MODALS
+   ========================================================================== */
+#card-preview {
+    position: fixed;
+    display: none;
+    z-index: 9999;
+    pointer-events: none;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    background: #000;
+}
+
+#card-preview img {
+    width: 240px;
+    height: 372px; /* 240px * 1.55 */
+    display: block;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
 #game-over-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.8); z-index: 500;
-    display: flex; align-items: center; justify-content: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
+
 .game-over-box {
-    background: #1e3323; padding: 40px; border-radius: 12px;
-    text-align: center; max-width: 500px; width: 90%;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    background: var(--forest-surface);
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 440px;
+    width: 90%;
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
 }
-.game-over-title { font-size: 32px; font-weight: bold; margin-bottom: 15px; }
-.game-over-winner { font-size: 22px; color: #ffeb3b; margin-bottom: 20px; }
-.game-over-scores { text-align: left; margin: 0 auto 25px; max-width: 300px; }
+
+.game-over-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.game-over-winner {
+    font-size: 20px;
+    color: var(--accent-gold);
+    margin-bottom: 16px;
+}
+
+.game-over-scores {
+    text-align: left;
+    margin: 0 auto 20px;
+    max-width: 320px;
+}
+
 .game-over-scores .score-row {
-    display: flex; justify-content: space-between;
-    padding: 6px 0; border-bottom: 1px solid #335533; font-size: 16px;
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 15px;
 }
-.game-over-scores .score-row.winner { color: #ffeb3b; font-weight: bold; }
-.game-over-buttons { display: flex; gap: 15px; justify-content: center; }
-.game-over-buttons .btn { width: auto; padding: 10px 25px; }
 
-#card-preview { position: fixed; display: none; z-index: 9999; pointer-events: none; border: 2px solid white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
-#card-preview img { width: 240px; display: block; border-radius: 6px; }
+.game-over-scores .score-row.winner {
+    color: var(--accent-gold);
+    font-weight: 700;
+}
 
-/* --- Winter Banner --- */
+.game-over-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.game-over-buttons .btn {
+    width: auto;
+    padding: 9px 20px;
+}
+
 .winter-banner {
     position: fixed;
     top: 0;
@@ -308,11 +701,11 @@ input {
     transform: translateX(-50%) translateY(-100%);
     background: linear-gradient(135deg, #1a237e, #0d47a1);
     color: #e3f2fd;
-    padding: 18px 48px;
-    border-radius: 0 0 16px 16px;
+    padding: 16px 40px;
+    border-radius: 0 0 12px 12px;
     z-index: 600;
     text-align: center;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
     border: 2px solid #5c6bc0;
     border-top: none;
     transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -322,17 +715,16 @@ input {
     transform: translateX(-50%) translateY(0);
 }
 .winter-banner-icon {
-    font-size: 36px;
+    font-size: 30px;
     line-height: 1;
     margin-bottom: 4px;
 }
 .winter-banner-text {
-    font-size: 20px;
-    font-weight: bold;
-    letter-spacing: 1px;
+    font-size: 18px;
+    font-weight: 700;
 }
 .winter-banner-count {
-    font-size: 14px;
+    font-size: 13px;
     color: #90caf9;
     margin-top: 2px;
 }
