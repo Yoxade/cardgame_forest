@@ -238,18 +238,26 @@ def _type_matches(card_type, target):
     return card_type == target or (isinstance(card_type, list) and target in card_type)
 
 
-def _paid_tree_types(paid_cards):
-    """Collect all tree types from payment cards."""
+def _card_tree_types(card):
+    """Collect all tree types shown on a single card."""
     types = set()
-    for c in paid_cards:
-        if c.get("type") == "tree" or (isinstance(c.get("type"), list) and "tree" in c.get("type")):
-            types.add(c["id"])
-        else:
-            for pos in ("left", "right", "top", "bottom"):
-                side = c.get(pos)
-                if isinstance(side, dict) and side.get("tree"):
-                    types.add(side["tree"])
+    if not card:
+        return types
+    if card.get("type") == "tree" or (isinstance(card.get("type"), list) and "tree" in card.get("type")):
+        if "id" in card:
+            types.add(card["id"])
+    for pos in ("left", "right", "top", "bottom"):
+        side = card.get(pos)
+        if isinstance(side, dict) and side.get("tree"):
+            types.add(side["tree"])
     return types
+
+
+def _all_paid_cards_match_tree(paid_cards, required_tree):
+    """Check if all paid cards have the required tree type."""
+    if not paid_cards or not required_tree:
+        return False
+    return all(required_tree in _card_tree_types(c) for c in paid_cards)
 
 
 # ─── Static file handler ───
@@ -536,14 +544,12 @@ async def ws_handler(websocket):
                 # Check tree bonus
                 skip_advance = False
                 extra_turn = False
-                if played_card.get("has_bonus") and paid_cards:
-                    paid_trees = _paid_tree_types(paid_cards)
-                    if played_card["id"] in paid_trees:
-                        bonus_name = played_card.get("bonus")
-                        if bonus_name:
-                            bonus_result = execute_action(bonus_name, room, websocket, played_card)
-                            skip_advance, extra_turn = await handle_action_result(bonus_result, room, current_room, websocket, skip_advance, extra_turn)
-                        print(f"  Tree bonus '{bonus_name}' triggered for {played_card.get('name')}")
+                if played_card.get("has_bonus") and _all_paid_cards_match_tree(paid_cards, played_card.get("id")):
+                    bonus_name = played_card.get("bonus")
+                    if bonus_name:
+                        bonus_result = execute_action(bonus_name, room, websocket, played_card)
+                        skip_advance, extra_turn = await handle_action_result(bonus_result, room, current_room, websocket, skip_advance, extra_turn)
+                    print(f"  Tree bonus '{bonus_name}' triggered for {played_card.get('name')}")
 
                 # Execute on-play action (if any)
                 action_name = played_card.get("action")
@@ -657,12 +663,8 @@ async def ws_handler(websocket):
                 # Conditional dwelling bonus check
                 bonus_name = side_data.get("bonus")
                 if bonus_name and side_data.get("has_bonus") is True and not room.get("pending_action"):
-                    trigger = False
-                    if paid_cards:
-                        tree_requirement = side_data.get("tree")
-                        paid_trees = _paid_tree_types(paid_cards)
-                        trigger = tree_requirement in paid_trees
-                    if trigger:
+                    tree_requirement = side_data.get("tree")
+                    if _all_paid_cards_match_tree(paid_cards, tree_requirement):
                         bonus_result = execute_action(bonus_name, room, websocket, played_card)
                         skip_advance, extra_turn = await handle_action_result(bonus_result, room, current_room, websocket, skip_advance, extra_turn)
                         print(f"  Dwelling bonus '{bonus_name}' triggered for {side_data.get('name')}")
@@ -712,13 +714,11 @@ async def ws_handler(websocket):
 
                     if last_play["type"] == "tree":
                         # Check tree bonus if payment was provided
-                        if played_card.get("has_bonus") and paid_cards:
-                            paid_trees = _paid_tree_types(paid_cards)
-                            if played_card["id"] in paid_trees:
-                                bonus_name = played_card.get("bonus")
-                                if bonus_name and not room.get("pending_action"):
-                                    res = execute_action(bonus_name, room, websocket, played_card)
-                                    skip_advance, _ = await handle_action_result(res, room, current_room, websocket, skip_advance)
+                        if played_card.get("has_bonus") and _all_paid_cards_match_tree(paid_cards, played_card.get("id")):
+                            bonus_name = played_card.get("bonus")
+                            if bonus_name and not room.get("pending_action"):
+                                res = execute_action(bonus_name, room, websocket, played_card)
+                                skip_advance, _ = await handle_action_result(res, room, current_room, websocket, skip_advance)
 
                         # Action
                         action_name = played_card.get("action")
@@ -744,12 +744,8 @@ async def ws_handler(websocket):
                         # Conditional Dwelling Bonus
                         bonus_name = side_data.get("bonus")
                         if bonus_name and side_data.get("has_bonus") is True and not room.get("pending_action"):
-                            trigger = False
-                            if paid_cards:
-                                tree_req = side_data.get("tree")
-                                paid_trees = _paid_tree_types(paid_cards)
-                                trigger = tree_req in paid_trees
-                            if trigger:
+                            tree_req = side_data.get("tree")
+                            if _all_paid_cards_match_tree(paid_cards, tree_req):
                                 res = execute_action(bonus_name, room, websocket, played_card)
                                 skip_advance, _ = await handle_action_result(res, room, current_room, websocket, skip_advance)
 

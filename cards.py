@@ -220,7 +220,7 @@ ALPINE_DWELLINGS = [
     {"id": "bearded_vulture-alpine_newt",         "type": "tb", "top": {"id": "bearded_vulture", "tree": "european_larch"},   "bottom": {"id": "alpine_newt", "tree": "silver_fir"}},
     {"id": "bearded_vulture-edelweiss",           "type": "tb", "top": {"id": "bearded_vulture", "tree": "stone_pine"},       "bottom": {"id": "edelweiss", "tree": "european_larch"}},
     {"id": "golden_eagle-gentian",                "type": "tb", "top": {"id": "golden_eagle", "tree": "silver_fir"},          "bottom": {"id": "gentian", "tree": "stone_pine"}},
-    {"id": "savis_pipistrelle-mountain_hare",     "type": "tb", "top": {"id": "savis_pipistrelle", "tree": "european_larch"}, "bottom": {"id": "mountain_hare", "tree": "stone_pine"}}
+    {"id": "savis_pipistrelle-mountain_hare",     "type": "lr", "left": {"id": "savis_pipistrelle", "tree": "european_larch"}, "right": {"id": "mountain_hare", "tree": "stone_pine"}}
 ]
 
 WOODLAND_TREES = [
@@ -271,12 +271,12 @@ WOODLAND_DWELLINGS = [
     {"id": "wild_boar_female-bee_swarm",                "type": "tb", "top": {"id": "wild_boar_female", "tree": "birch"},      "bottom": {"id": "bee_swarm", "tree": "sycamore"}},
     {"id": "european_bison-wild_boar_female",           "type": "tb", "top": {"id": "european_bison", "tree": "oak"},          "bottom": {"id": "wild_boar_female", "tree": "sycamore"}},
     {"id": "wild_boar_female-european_wildcat",         "type": "tb", "top": {"id": "wild_boar_female", "tree": "silver_fir"}, "bottom": {"id": "european_wildcat", "tree": "horse_chestnut"}},
-    {"id": "common_pipistrelle-squeaker",               "type": "tb", "top": {"id": "common_pipistrelle", "tree": "linden"},   "bottom": {"id": "squeaker", "tree": "silver_fir"}},
+    {"id": "common_pipistrelle-squeaker",               "type": "lr", "left": {"id": "common_pipistrelle", "tree": "linden"},   "right": {"id": "squeaker", "tree": "silver_fir"}},
     {"id": "squeaker-crane_fly",                        "type": "tb", "top": {"id": "squeaker", "tree": "horse_chestnut"},     "bottom": {"id": "crane_fly", "tree": "beech"}},
-    {"id": "european_polecat-squeaker",                 "type": "tb", "top": {"id": "european_polecat", "tree": "silver_fir"}, "bottom": {"id": "squeaker", "tree": "douglas_fir"}},
+    {"id": "european_polecat-squeaker",                 "type": "lr", "left": {"id": "european_polecat", "tree": "silver_fir"}, "right": {"id": "squeaker", "tree": "douglas_fir"}},
     {"id": "bee_swarm-common_pipistrelle",              "type": "tb", "top": {"id": "bee_swarm", "tree": "beech"},             "bottom": {"id": "common_pipistrelle", "tree": "sycamore"}},
     {"id": "european_wildcat-bee_swarm",                "type": "tb", "top": {"id": "european_wildcat", "tree": "oak"},        "bottom": {"id": "bee_swarm", "tree": "birch"}},
-    {"id": "common_pipistrelle-european_bison",         "type": "tb", "top": {"id": "common_pipistrelle", "tree": "birch"},    "bottom": {"id": "european_bison", "tree": "beech"}},
+    {"id": "common_pipistrelle-european_bison",         "type": "lr", "left": {"id": "common_pipistrelle", "tree": "birch"},    "right": {"id": "european_bison", "tree": "beech"}},
     {"id": "european_bison-european_polecat",           "type": "tb", "top": {"id": "european_bison", "tree": "beech"},        "bottom": {"id": "european_polecat", "tree": "sycamore"}},
     {"id": "crane_fly-european_polecat",                "type": "tb", "top": {"id": "crane_fly", "tree": "birch"},             "bottom": {"id": "european_polecat", "tree": "oak"}},
     {"id": "european_wildcat-crane_fly",                "type": "tb", "top": {"id": "european_wildcat", "tree": "sycamore"},   "bottom": {"id": "crane_fly", "tree": "oak"}}

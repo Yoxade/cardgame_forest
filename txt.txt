@@ -1,16 +1,14 @@
-1. Logic and scoring
-    
-2. Improve UI
-   in game screen: size of hand cards
-   in game screen: score next to discard pile
+1. Improve UI
+   get feedback
 
-3. Bugs
+2. Bugs
    bonus only if ALL conditions met, not just one
+   clearing logic
+   more testing needed for scoring logic
 
-4. Improve folder structure
-
-5. Upload to Azure and soelaasstudios
+3. Upload to Azure and soelaasstudios
 
 open docker
 docker build
 docker run -p 8000:8000 --rm --name forest-game cardgameforest:latest
+docker stop forest-game 2>/dev/null; docker build -t cardgameforest:latest . && docker run -d -p 8000:8000 --rm --name forest-game cardgameforest:latest
